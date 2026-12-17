@@ -18,6 +18,7 @@ class OnBoardingInfoFragment : Fragment() {
     companion object {
         private const val POSITION = "position"
 
+        // Store the page in arguments so Android can recreate it with the empty constructor.
         fun newInstance(position: Int) = OnBoardingInfoFragment().apply {
             arguments = Bundle().apply { putInt(POSITION, position) }
         }

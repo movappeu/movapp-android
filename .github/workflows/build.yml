@@ -11,6 +11,7 @@ permissions:
   contents: read
 
 jobs:
+  # PR code runs here. Keep signing and Play credentials in the separate Deploy workflow.
   check_build:
     runs-on: ubuntu-latest
     steps:
@@ -30,6 +31,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v7.0.2
         with:
+          # The PR link workflow looks up this exact artifact name.
           name: app-debug.apk
           path: app/build/outputs/apk/debug/app-debug.apk
           archive: false

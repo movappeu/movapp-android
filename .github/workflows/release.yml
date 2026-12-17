@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          # Gradle counts commits to set versionCode. A shallow checkout can reuse an old code.
           fetch-depth: 0
           persist-credentials: false
 

@@ -31,6 +31,7 @@ class ExerciseSetupFragment : Fragment() {
         binding = FragmentExerciseSetupBinding.inflate(inflater, container, false)
 
         binding.apply {
+            // Start needs the category adapter and phrases from the same dictionary.
             start.isEnabled = false
             start.setOnClickListener {
                 lifecycleScope.launch {

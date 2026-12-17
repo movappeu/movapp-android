@@ -56,6 +56,7 @@ fun createLangAssetsString(langPair: LanguagePair): String {
     }
 }
 
+// Reuse the pattern because each phrase needs a search key in both languages.
 private val combiningMarks = Regex("\\p{InCombiningDiacriticalMarks}+")
 
 fun stripDiacritics(input: String): String =

@@ -43,6 +43,7 @@ class DictionaryViewModel(
     val translations = MutableLiveData<DictionaryPhraseSectionDetailAdapter>()
     val translationsSearches = MutableLiveData<DictionaryPhrasesSearchAllAdapter>()
     val favoritesSearches = MutableLiveData<DictionaryPhrasesSearchAllAdapter>()
+    // Save only the selection and query. Android can restore them before the dictionary loads.
     val translationsIds = state.getLiveData("translationIds", arrayListOf<String>())
     val searchQuery = state.getLiveData<String>("searchQuery")
 
@@ -50,10 +51,13 @@ class DictionaryViewModel(
     private var loadJob: Job? = null
 
     fun onLanguageChanged(lang: LanguagePair) {
+        // Several tabs observe the same language change. Start one load for all of them.
         if (lang == requestedLanguage) return
         requestedLanguage = lang
+        // A slow load for the previous language must not replace the new results.
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
+            // Keep file reads, JSON parsing and search key generation off the UI thread.
             val data = withContext(Dispatchers.IO) {
                 DictionaryDatasource.load(app, lang)
             }

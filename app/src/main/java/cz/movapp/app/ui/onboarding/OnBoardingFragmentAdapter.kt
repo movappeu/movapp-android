@@ -21,6 +21,8 @@ class OnBoardingFragmentAdapter(fa: FragmentActivity, removedPages: Int = 0) : F
         }
     }
 
+    // Keep the original page IDs after removing language screens. This lets the pager
+    // restore the correct fragment even when its visible position changes.
     override fun containsItem(itemId: Long): Boolean =
         itemId >= removed && itemId < originalSize
 
