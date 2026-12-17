@@ -130,9 +130,9 @@ class ExerciseViewModel : ViewModel() {
         }
     }
 
-    fun startNewExercise() {
+    fun startNewExercise(type: ExerciseType = ExerciseType.random()) {
         currentExerciseIndex = 0
-        currentExerciseType = ExerciseType.random()
+        currentExerciseType = type
         _exerciseState.value = ExerciseState.Exercise(
             currentExerciseType,
             exercise.questions[currentExerciseIndex]

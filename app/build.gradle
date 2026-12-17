@@ -63,8 +63,16 @@ android {
         jvmTarget = '1.8'
         freeCompilerArgs = ['-Xjvm-default=all-compatibility']
     }
+    sourceSets {
+        test.java.srcDir 'src/sharedTest/java'
+        androidTest.java.srcDir 'src/sharedTest/java'
+    }
     testOptions {
         unitTests.includeAndroidResources = true
+        // Robolectric 4.14 has no Linux ARM64 graphics runtime. Device captures still work.
+        if (System.getProperty('os.name') == 'Linux' && System.getProperty('os.arch') == 'aarch64') {
+            unitTests.all { exclude '**/*PagePreviewTest.class' }
+        }
     }
     buildFeatures {
         buildConfig true
@@ -114,6 +122,7 @@ dependencies {
     testImplementation "org.mockito.kotlin:mockito-kotlin:4.0.0"
 
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'androidx.test:core:1.5.0'
     testImplementation 'org.robolectric:robolectric:4.14.1'
     androidTestImplementation 'androidx.test.ext:junit:1.1.4'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.0'
