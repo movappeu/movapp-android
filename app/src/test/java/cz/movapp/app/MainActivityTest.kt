@@ -13,6 +13,7 @@ import cz.movapp.app.ui.onboarding.OnBoardingStateKeys
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.Robolectric
 
 // The preferencesDataStore delegate can survive activity and application recreation.
@@ -46,7 +47,12 @@ abstract class MainActivityTest {
     }
 
     @Before
-    fun completeOnboarding() = setLaunchPreferences(true)
+    fun completeOnboarding() {
+        setLaunchPreferences(true)
+        ShadowMediaPlayer.setMediaInfoProvider {
+            ShadowMediaPlayer.MediaInfo(180000, 1)
+        }
+    }
 
     protected fun MainActivity.firstRow(id: Int): View {
         var row: View? = null

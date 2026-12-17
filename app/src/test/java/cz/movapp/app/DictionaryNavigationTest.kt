@@ -5,6 +5,10 @@ import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.ViewModelProvider
+import cz.movapp.app.data.LanguagePair
+import cz.movapp.app.ui.dictionary.DictionaryViewModel
+import cz.movapp.app.ui.dictionary.DictionaryPhraseSectionDetailAdapter
 import com.google.android.material.tabs.TabLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -77,6 +81,7 @@ class DictionaryNavigationTest : MainActivityTest() {
             row.findViewById<View>(R.id.image_favorites).performClick()
             activity.findViewById<TabLayout>(R.id.tabs).getTabAt(1)!!.select()
             val favorite = activity.firstRow(R.id.recycler_view_dictionary_favorites)
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.empty_favorites).visibility)
             assertEquals(text, favorite.findViewById<TextView>(R.id.text_from).text.toString())
             text
         }
@@ -85,10 +90,84 @@ class DictionaryNavigationTest : MainActivityTest() {
             activity.firstRow(R.id.recycler_view_dictionary_sections)
             activity.findViewById<TabLayout>(R.id.tabs).getTabAt(1)!!.select()
             val id = R.id.recycler_view_dictionary_favorites
+            activity.firstRow(id)
+            val search = activity.findViewById<EditText>(R.id.searchView)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350))
+            search.setText("no_such_phrase")
+            awaitUi("favorite filtered out") { activity.findViewById<RecyclerView>(id).adapter?.itemCount == 0 }
+            search.setText(phrase)
             val row = activity.firstRow(id)
             assertEquals(phrase, row.findViewById<TextView>(R.id.text_from).text.toString())
             row.findViewById<View>(R.id.image_favorites).performClick()
             awaitUi("empty favorites") { activity.findViewById<RecyclerView>(id).adapter?.itemCount == 0 }
+            search.text.clear()
+            awaitUi("show how to add favorites") {
+                activity.findViewById<View>(R.id.empty_favorites).isShown
+            }
+        }
+    }
+
+    @Test
+    fun latestRapidQueryWinsAndClearReturnsToSections() {
+        launchMainActivity().use { controller ->
+            val activity = controller.get()
+            activity.firstRow(R.id.recycler_view_dictionary_sections)
+            val search = activity.findViewById<EditText>(R.id.searchView)
+            val searchList = R.id.recycler_view_dictionary_search
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350))
+            search.setText("no_such_phrase")
+            awaitUi("empty search") { activity.findViewById<RecyclerView>(searchList)?.adapter?.itemCount == 0 }
+            search.setText("добрий")
+            search.setText("дякую")
+            val result = activity.firstRow(searchList).findViewById<TextView>(R.id.text_from)
+            assertTrue(result.text.contains("дякую", ignoreCase = true))
+            search.text.clear()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350))
+            activity.firstRow(R.id.recycler_view_dictionary_sections)
+        }
+    }
+
+    @Test
+    fun switchBetweenTwoSectionsAndPlayAudioControls() {
+        launchMainActivity().use { controller ->
+            val activity = controller.get()
+            val sections = R.id.recycler_view_dictionary_sections
+            activity.firstRow(sections).performClick()
+            var phrase = activity.firstRow(R.id.recycler_view_dictionary_translations)
+            val first = phrase.findViewById<TextView>(R.id.text_from).text.toString()
+            phrase.findViewById<View>(R.id.image_play_sound_from).performClick()
+            activity.onBackPressedDispatcher.onBackPressed()
+            activity.firstRow(sections)
+            val secondSection = activity.findViewById<RecyclerView>(sections)
+                .findViewHolderForAdapterPosition(1)!!.itemView
+            secondSection.performClick()
+            phrase = activity.firstRow(R.id.recycler_view_dictionary_translations)
+            assertTrue(phrase.findViewById<TextView>(R.id.text_from).text.toString() != first)
+            phrase.findViewById<View>(R.id.image_play_sound_to).performClick()
+        }
+    }
+
+    @Test
+    fun reversingLanguagesSwapsTextAndTranscriptionInTheSameSection() {
+        launchMainActivity().use { controller ->
+            val activity = controller.get()
+            activity.firstRow(R.id.recycler_view_dictionary_sections).performClick()
+            val list = R.id.recycler_view_dictionary_translations
+            val row = activity.firstRow(list)
+            val fields = listOf(R.id.text_from, R.id.text_from_trans, R.id.text_to, R.id.text_to_trans)
+            val original = fields.map { row.findViewById<TextView>(it).text.toString() }
+            val model = ViewModelProvider(activity)[DictionaryViewModel::class.java]
+            val selection = model.translationsIds.value!!.toList()
+            ViewModelProvider(activity)[MainViewModel::class.java].selectLanguage(LanguagePair.CsToUk)
+            awaitUi("reversed phrases") {
+                val adapter = activity.findViewById<RecyclerView>(list).adapter as? DictionaryPhraseSectionDetailAdapter
+                adapter?.langPair == LanguagePair.CsToUk && adapter.itemCount > 0
+            }
+            val reversed = activity.firstRow(list)
+            assertEquals(original.drop(2) + original.take(2), fields.map {
+                reversed.findViewById<TextView>(it).text.toString()
+            })
+            assertEquals(selection, model.translations.value!!.currentList.map { it.id })
         }
     }
 }

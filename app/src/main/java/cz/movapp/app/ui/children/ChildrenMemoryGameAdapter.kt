@@ -20,9 +20,7 @@ class ChildrenMemoryGameAdapter(private var data: MutableList<MemoryGameGridView
     }
 
     // below function is use to return the item of grid view.
-    override fun getItem(position: Int): Any? {
-        return null
-    }
+    override fun getItem(position: Int): MemoryGameGridViewData = data[position]
 
     // below function is use to return item id of grid view.
     override fun getItemId(position: Int): Long {
@@ -32,7 +30,7 @@ class ChildrenMemoryGameAdapter(private var data: MutableList<MemoryGameGridView
     override fun getView(position: Int, view: View?, parent: ViewGroup?): View {
         var cardView = view
 
-        val itemData = data[position]
+        val itemData = getItem(position)
 
         if (layoutInflater == null) {
             layoutInflater = LayoutInflater.from(parent!!.context)
