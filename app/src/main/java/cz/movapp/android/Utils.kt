@@ -56,7 +56,7 @@ fun createLangAssetsString(langPair: LanguagePair): String {
     }
 }
 
-fun stripDiacritics(input: String): String {
-    var output = Normalizer.normalize(input, Normalizer.Form.NFD)
-    return output.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
-}
+private val combiningMarks = Regex("\\p{InCombiningDiacriticalMarks}+")
+
+fun stripDiacritics(input: String): String =
+    Normalizer.normalize(input, Normalizer.Form.NFD).replace(combiningMarks, "")

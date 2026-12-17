@@ -14,7 +14,15 @@ import cz.movapp.app.databinding.FragmentOnBoardingInfoBinding
 
 
 
-class OnBoardingInfoFragment(private val position: Int) : Fragment() {
+class OnBoardingInfoFragment : Fragment() {
+    companion object {
+        private const val POSITION = "position"
+
+        fun newInstance(position: Int) = OnBoardingInfoFragment().apply {
+            arguments = Bundle().apply { putInt(POSITION, position) }
+        }
+    }
+
     private var _binding: FragmentOnBoardingInfoBinding? = null
 
     private val onBoardingViewModel: OnBoardingViewModel by activityViewModels()
@@ -43,7 +51,7 @@ class OnBoardingInfoFragment(private val position: Int) : Fragment() {
         binding.textSkip.setOnClickListener(exitListener)
         binding.buttonExitOnBoarding.setOnClickListener(exitListener)
 
-        when (position) {
+        when (requireArguments().getInt(POSITION)) {
             0 -> {
                 binding.imageInfo.setImageResource(R.drawable.excellent)
                 binding.textInfoTitle.setText(R.string.on_boarding_info_0_title)

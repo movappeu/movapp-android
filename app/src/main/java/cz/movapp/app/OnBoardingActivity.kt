@@ -3,6 +3,7 @@ package cz.movapp.app
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,7 +19,9 @@ class OnBoardingActivity  : AppCompatActivity() {
 
     lateinit var binding: ActivityOnBoardingBinding
 
-    companion object{
+    companion object {
+        private const val REMOVED_PAGES = "removedPages"
+
         fun registerOnBoardingResult(activity: ComponentActivity, onOnBoardingLeft: () -> Unit = {}, onOnBoardingPassed: () -> Unit = {}): ActivityResultLauncher<Intent> {
             return activity.registerForActivityResult(
                 ActivityResultContracts.StartActivityForResult(),
@@ -39,22 +42,27 @@ class OnBoardingActivity  : AppCompatActivity() {
         binding = ActivityOnBoardingBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.pagerOnBoarding.adapter = OnBoardingFragmentAdapter(this)
+        binding.pagerOnBoarding.adapter = OnBoardingFragmentAdapter(
+            this, savedInstanceState?.getInt(REMOVED_PAGES) ?: 0
+        )
 
         TabLayoutMediator(binding.dotsOnBoarding,binding.pagerOnBoarding) { tab, position ->
         }.attach()
+
+        onBackPressedDispatcher.addCallback(this) {
+            val pager = binding.pagerOnBoarding
+            if (pager.currentItem > 0) {
+                pager.setCurrentItem(pager.currentItem - 1, true)
+            } else {
+                setResult(ONBOARDING_LEFT_RESULT_CODE)
+                finish()
+            }
+        }
     }
 
-    override fun onBackPressed() {
-        if (binding.pagerOnBoarding.currentItem != 0) {
-            binding.pagerOnBoarding.setCurrentItem(
-                binding.pagerOnBoarding.currentItem - 1,
-                true
-            )
-        } else {
-            this.setResult(ONBOARDING_LEFT_RESULT_CODE)
-            super.onBackPressed()
-        }
-        return
+    override fun onSaveInstanceState(outState: Bundle) {
+        val adapter = binding.pagerOnBoarding.adapter as OnBoardingFragmentAdapter
+        outState.putInt(REMOVED_PAGES, adapter.removed)
+        super.onSaveInstanceState(outState)
     }
 }

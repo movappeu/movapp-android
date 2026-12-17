@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -18,10 +17,7 @@ import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.NavigationUI
 import com.google.android.material.tabs.TabLayout
 import cz.movapp.android.textChanges
-import cz.movapp.app.FavoritesViewModel
-import cz.movapp.app.FavoritesViewModelFactory
 import cz.movapp.app.R
-import cz.movapp.app.data.FavoritesDatabase
 import cz.movapp.app.databinding.FragmentDictionaryBinding
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
@@ -35,22 +31,7 @@ class DictionaryFragment : Fragment() {
     // onDestroyView.
     private val binding get() = _binding!!
 
-    private val favoritesDatabase: FavoritesDatabase by lazy {
-        FavoritesDatabase.getDatabase(
-            requireContext()
-        )
-    }
-    private val favoritesViewModel: FavoritesViewModel by activityViewModels {
-        FavoritesViewModelFactory(
-            favoritesDatabase.favoritesDao()
-        )
-    }
-
-    private val dictionarySharedViewModel: DictionaryViewModel by activityViewModels {
-        DictionaryViewModelFactory(
-            requireActivity().application, favoritesViewModel
-        )
-    }
+    private val dictionarySharedViewModel by dictionaryViewModels()
 
     private val TAB_POSITION_SECTIONS_OR_TRANSLATIONS = 0
     private val TAB_POSITION_FAVORITES = 1

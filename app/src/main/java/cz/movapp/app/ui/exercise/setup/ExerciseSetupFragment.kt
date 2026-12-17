@@ -12,7 +12,6 @@ import cz.movapp.app.BuildConfig
 import cz.movapp.app.R
 import cz.movapp.app.databinding.FragmentExerciseSetupBinding
 import cz.movapp.app.ui.dictionary.DictionaryMetaCategoryData
-import cz.movapp.app.ui.dictionary.DictionaryViewModel
 import cz.movapp.app.ui.exercise.ExerciseViewModel
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -21,7 +20,6 @@ class ExerciseSetupFragment : Fragment() {
 
     private lateinit var binding: FragmentExerciseSetupBinding
 
-    private val dictionarySharedViewModel: DictionaryViewModel by activityViewModels()
     private val exerciseViewModel: ExerciseViewModel by activityViewModels()
 
 
@@ -33,6 +31,7 @@ class ExerciseSetupFragment : Fragment() {
         binding = FragmentExerciseSetupBinding.inflate(inflater, container, false)
 
         binding.apply {
+            start.isEnabled = false
             start.setOnClickListener {
                 lifecycleScope.launch {
                     val selectedCategories = (binding.recyclerViewExercise.adapter as ExerciseSetupAdapter).selectedCategories()
@@ -56,11 +55,12 @@ class ExerciseSetupFragment : Fragment() {
             }
         }
 
-        dictionarySharedViewModel.metaCategories.observe(viewLifecycleOwner) {
+        exerciseViewModel.dictionary.observe(viewLifecycleOwner) { data ->
             if (BuildConfig.DEBUG) {
-                Timber.d("metaCats:\n${it.joinToString("\n")}")
+                Timber.d("metaCats:\n${data.metaCategories.joinToString("\n")}")
             }
-            setupButtons(it)
+            setupButtons(data.metaCategories)
+            binding.start.isEnabled = true
         }
 
         return binding.root

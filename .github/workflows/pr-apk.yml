@@ -1,0 +1,62 @@
+name: Link debug APK
+
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  link:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/build.yml'
+    runs-on: ubuntu-latest
+    steps:
+      # This job can edit PRs. Never check out PR code or unpack its artifacts.
+      - uses: actions/github-script@373c709c69115d41ff229c7e5df9f8788daa9553 # v9
+        with:
+          script: |
+            const run = context.payload.workflow_run
+            const repo = context.repo
+            if (!run.head_repository) return
+
+            // Fork runs can have an empty pull_requests array.
+            const { data: pulls } = await github.rest.pulls.list({
+              ...repo, state: 'open', base: 'main',
+              head: run.head_repository.owner.login + ':' + run.head_branch
+            })
+            const matches = pr => pr.head.repo?.id === run.head_repository.id &&
+              pr.head.ref === run.head_branch && pr.head.sha === run.head_sha &&
+              pr.base.ref === 'main' && pr.state === 'open'
+            const target = pulls.find(matches)
+            if (!target) return core.info('No open PR at this commit.')
+
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              ...repo, run_id: run.id, name: 'app-debug.apk'
+            })
+            const apk = data.artifacts.find(a => a.name === 'app-debug.apk' && !a.expired)
+            if (!apk) return core.warning('No current debug APK found.')
+
+            const request = { ...repo, pull_number: target.number }
+            const { data: pr } = await github.rest.pulls.get(request)
+            if (!matches(pr)) return
+            const start = '<!--- movapp-debug-apk:start -->'
+            const end = '<!--- movapp-debug-apk:end -->'
+            const url = run.html_url + '/artifacts/' + apk.id
+            const link = '[Download debug APK](' + url + ') · `' + run.head_sha.slice(0, 7) + '` · Expires ' + apk.expires_at.slice(0, 10)
+            const block = [start, link, end].join('\n')
+            const body = pr.body ?? ''
+            const i = body.indexOf(start)
+            const j = body.indexOf(end)
+            if ((i < 0) !== (j < 0) || j < i || i !== body.lastIndexOf(start) || j !== body.lastIndexOf(end)) {
+              return core.warning('Check the APK markers in the PR description.')
+            }
+            const updated = i < 0
+              ? (body ? body + '\n\n' : '') + block
+              : body.slice(0, i) + block + body.slice(j + end.length)
+            if (updated !== body) await github.rest.pulls.update({ ...request, body: updated })

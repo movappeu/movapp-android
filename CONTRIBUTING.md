@@ -10,7 +10,6 @@ If you want to contribute just take some issue here on github. If you want to ge
 # Git Branching
 - always use 'rebase'
 - 'main' - development branch
-- 'release' - Do not use merge. Once the main branch is ready for internal testing, use 'rebase main'. It will push by CI to Gplay for internal testing.
 - use 'feat/featureName','dev/developerName','bugfix/fixDesc' ...
 
 # Links
@@ -19,15 +18,24 @@ We communicate thru slack, google meet, github issues and rarely trello (Mostly 
 [Slack](https://cesko-digital.slack.com/archives/C036GLKL7ME) search for channels 'movapp'
 
 # CI
-see github actions pane
-[Fastlane](https://fastlane.tools) - push to 'release' branch goes to Gplay internal testing, when tested by QA, they are pushed to production.
+
+The Test workflow runs on pull requests to `main`, pushes to `main`, and manual runs.
+It builds the debug APK and runs unit tests without release credentials.
+Open a successful run in GitHub Actions. Under Artifacts, download `app-debug.apk` within 14 days.
+For pull requests, the Link debug APK workflow adds a download link to the description.
+Each successful build updates the link between the hidden APK markers.
+
+The Deploy workflow uses the `google-play` environment. Allow only the `main` branch in its deployment rules.
+Store the Base64 files in `ANDROID_KEYSTORE_FILE` and `PLAY_CONFIG_JSON`.
+Store the signing values in `KEYSTORE_KEY_ALIAS`, `KEYSTORE_STORE_PASSWORD`, and `KEYSTORE_KEY_PASSWORD`.
+Keep these five secrets only in the environment.
 
 # Versioning
 We use x.y.z versioning, where increasing x is reserved for major changes, y should be increased for public release, and z for internal testing. Always add a tag with version increasing.
 
 # Release Process
 1. in `app/build.gradle` increase `versionName`
-2. merge branch `main` to `release` (this executes release to internal testing on Gplay)
+2. After the change lands on `main`, select Actions → Deploy → Run workflow. Select `main` to upload to Google Play internal testing.
 3. add git tag with version ie. `1.2.3` from `versionName`, tag message should be `Version 1.2.3` (just for info, no automation relates to it)
 4. manage testing requirements thru [Movapp-Gdrive/Testovani](https://drive.google.com/drive/folders/1hthF_hLV7QykVr4M2iNrZeaNjvkCF2Wf?usp=sharing)
 5. contact QA thru slack to start testing

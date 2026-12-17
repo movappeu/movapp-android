@@ -372,7 +372,7 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
                 }
             }
 
-            val emphasizer = object: (Int) -> EmphasizerEvaluation () {
+            val emphasizer = object: (Int) -> EmphasizerEvaluation {
                 override fun invoke(pos: Int): EmphasizerEvaluation {
                     val playerPos = currentTime.get() / 1000F
 
