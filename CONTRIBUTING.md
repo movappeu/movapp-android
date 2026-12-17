@@ -30,6 +30,20 @@ Store the Base64 files in `ANDROID_KEYSTORE_FILE` and `PLAY_CONFIG_JSON`.
 Store the signing values in `KEYSTORE_KEY_ALIAS`, `KEYSTORE_STORE_PASSWORD`, and `KEYSTORE_KEY_PASSWORD`.
 Keep these five secrets only in the environment.
 
+# Screenshot tests
+
+The Test workflow uploads `page-previews` with 22 screens each in English (360 × 720 dp)
+and Ukrainian (320 × 568 dp). Run `./gradlew :app:testDebugUnitTest --tests '*PagePreviewTest' --rerun`
+to refresh `app/build/screenshots/` locally. These Android 14 Robolectric previews use a software
+canvas, which omits system bars and elevation shadows. Linux ARM64 lacks the required native
+graphics library, so Gradle excludes these two preview suites there.
+
+For device captures and the shadow check, run `./scripts/screenshots.sh` with an unlocked Android 8+ test device and `adb` on your PATH.
+Use a clean debug install in light mode with animations disabled. Set `ANDROID_SERIAL` if multiple devices are connected.
+The script installs both debug APKs and writes 22 app window PNGs and a test log to a new directory under `app/build/`.
+The tests check visible content, alphabet spacing and Settings card shadows. Review the PNGs for other layout changes.
+Exercise questions and memory cards are randomized, so expect differences between runs.
+
 # Versioning
 We use x.y.z versioning, where increasing x is reserved for major changes, y should be increased for public release, and z for internal testing. Always add a tag with version increasing.
 
