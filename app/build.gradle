@@ -41,7 +41,9 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
 
-            signingConfig signingConfigs.release
+            if (!project.hasProperty('unsignedRelease')) {
+                signingConfig signingConfigs.release
+            }
 
             resValue 'string', 'app_name', "Movapp"
             debuggable false
