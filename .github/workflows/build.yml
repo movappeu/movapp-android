@@ -37,3 +37,11 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 14
+
+  link_apk:
+    needs: check_build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id
+    permissions:
+      actions: read
+      pull-requests: write
+    uses: ./.github/workflows/pr-apk.yml

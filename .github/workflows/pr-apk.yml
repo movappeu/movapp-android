@@ -1,6 +1,8 @@
 name: Link debug APK
 
 on:
+  workflow_call:
+  # Fork builds have a read-only token. Handle them from the default branch.
   workflow_run:
     workflows: [Test]
     types: [completed]
@@ -12,43 +14,49 @@ permissions:
 jobs:
   link:
     if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.head_repository.id != github.event.repository.id &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.path == '.github/workflows/build.yml'
+      github.event.workflow_run.path == '.github/workflows/build.yml')
     runs-on: ubuntu-latest
     steps:
       # This job can edit PRs. Never check out PR code or unpack its artifacts.
       - uses: actions/github-script@v9.0.0
         with:
           script: |
-            const run = context.payload.workflow_run
+            const { workflow_run: run, pull_request: pull } = context.payload
+            const runId = run?.id ?? context.runId
+            const sha = run?.head_sha ?? pull?.head.sha
             const repo = context.repo
-            if (!run.head_repository) return
-
-            // Fork runs can have an empty pull_requests array.
-            const { data: pulls } = await github.rest.pulls.list({
-              ...repo, state: 'open', base: 'main',
-              head: run.head_repository.owner.login + ':' + run.head_branch
-            })
-            const matches = pr => pr.head.repo?.id === run.head_repository.id &&
-              pr.head.ref === run.head_branch && pr.head.sha === run.head_sha &&
-              pr.base.ref === 'main' && pr.state === 'open'
-            const target = pulls.find(matches)
+            let target = pull
+            if (run) {
+              // Fork runs can have an empty pull_requests array.
+              if (!run.head_repository) return
+              const { data: pulls } = await github.rest.pulls.list({
+                ...repo, state: 'open', base: 'main',
+                head: run.head_repository.owner.login + ':' + run.head_branch
+              })
+              target = pulls.find(pr => pr.head.repo?.id === run.head_repository.id &&
+                pr.head.ref === run.head_branch && pr.head.sha === sha)
+            }
             if (!target) return core.info('No open PR at this commit.')
 
             const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              ...repo, run_id: run.id, name: 'app-debug.apk'
+              ...repo, run_id: runId, name: 'app-debug.apk'
             })
             const apk = data.artifacts.find(a => a.name === 'app-debug.apk' && !a.expired)
             if (!apk) return core.warning('No current debug APK found.')
 
             const request = { ...repo, pull_number: target.number }
             const { data: pr } = await github.rest.pulls.get(request)
-            if (!matches(pr)) return
+            if (pr.head.sha !== sha || pr.base.ref !== 'main' || pr.state !== 'open') return
             const start = '<!--- movapp-debug-apk:start -->'
             const end = '<!--- movapp-debug-apk:end -->'
-            const url = run.html_url + '/artifacts/' + apk.id
-            const link = '[Download debug APK](' + url + ') · `' + run.head_sha.slice(0, 7) + '` · Expires ' + apk.expires_at.slice(0, 10)
+            const url = process.env.GITHUB_SERVER_URL + '/' + repo.owner + '/' + repo.repo +
+              '/actions/runs/' + runId + '/artifacts/' + apk.id
+            const link = '[Download debug APK](' + url + ') · `' + sha.slice(0, 7) + '` · Expires ' + apk.expires_at.slice(0, 10)
             const block = [start, link, end].join('\n')
             const body = pr.body ?? ''
             const i = body.indexOf(start)
