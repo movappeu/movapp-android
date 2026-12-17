@@ -19,7 +19,7 @@ import cz.movapp.app.ui.exercise.play.ExercisePlayItem
 import timber.log.Timber
 import kotlin.random.Random
 
-class ExerciseViewModel : ViewModel() {
+class ExerciseViewModel(private val random: Random = Random.Default) : ViewModel() {
 
     private val _dictionary = MutableLiveData<DictionaryDatasource.Dictionary>()
     val dictionary: LiveData<DictionaryDatasource.Dictionary> = _dictionary
@@ -55,7 +55,7 @@ class ExerciseViewModel : ViewModel() {
         this.selectedCategories = selectedCategories
         this.numQuestions = numQuestions
 
-        val category = selectedCategories.random()
+        val category = selectedCategories.random(random)
 
         val data = checkNotNull(dictionary.value)
         val sections = data.sections
@@ -79,7 +79,7 @@ class ExerciseViewModel : ViewModel() {
                 .filter { selectedCategories.contains(it.id) && it.id != category }
                 .map { it.phrases_ids }
                 .flatten()
-                .shuffled()
+                .shuffled(random)
 
             fillPhrases(phrases, fillPhrasesIDs, translations, numberOfPhrasesToFill)
         }
@@ -89,7 +89,7 @@ class ExerciseViewModel : ViewModel() {
 
             val selectedPhrases = mutableListOf<DictionaryTranslationsData>()
             while (selectedPhrases.size < level.choiceLimit) {
-                val phrase = phrases.random()
+                val phrase = phrases.random(random)
                 selectedPhrases.add(phrase)
                 phrases.remove(phrase)
                 Timber.d("Q${questions.size} loop ${selectedPhrases.size}/${level.choiceLimit} (remaining ${phrases.size})")
@@ -97,7 +97,7 @@ class ExerciseViewModel : ViewModel() {
 
             questions.add(
                 Question(
-                    Random.nextInt(0, selectedPhrases.size),
+                    random.nextInt(0, selectedPhrases.size),
                     selectedPhrases
                 )
             )

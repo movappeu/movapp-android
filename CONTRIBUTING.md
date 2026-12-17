@@ -32,17 +32,29 @@ Keep these five secrets only in the environment.
 
 # Screenshot tests
 
-The Test workflow uploads `page-previews` with 22 screens each in English (360 × 720 dp)
-and Ukrainian (320 × 568 dp). Run `./gradlew :app:testDebugUnitTest --tests '*PagePreviewTest' --rerun`
-to refresh `app/build/screenshots/` locally. These Android 14 Robolectric previews use a software
-canvas, which omits system bars and elevation shadows. Linux ARM64 lacks the required native
-graphics library, so Gradle excludes these two preview suites there.
+Run `./gradlew :app:testDebugUnitTest --tests '*PagePreviewTest' --rerun` to compare
+22 screens each in English (360 × 720 dp) and Ukrainian (320 × 568 dp) with the PNGs
+in `app/src/test/screenshots/`. A missing image, a size change or a single changed pixel
+fails the test. The tests use a fixed exercise seed, build label and animation frame.
+
+Inspect `app/build/screenshots/` locally or download the `page-previews` artifact from
+the Test workflow. For a changed page, compare the actual PNG with `-expected.png`.
+The `-diff.png` image highlights changed pixels in magenta when the dimensions match.
+
+For an intentional change, review both profiles. Copy only the approved actual PNGs
+to the matching baseline paths, run the tests again and commit the updated images
+with the UI change. For example, to accept the English player image, run
+`cp app/build/screenshots/en-360x720/20-story-player.png app/src/test/screenshots/en-360x720/`.
+
+These Android 14 Robolectric previews use a software canvas, which omits system bars
+and elevation shadows. Linux ARM64 lacks the required native graphics library, so
+Gradle excludes these two preview suites there.
 
 For device captures and the shadow check, run `./scripts/screenshots.sh` with an unlocked Android 8+ test device and `adb` on your PATH.
 Use a clean debug install in light mode with animations disabled. Set `ANDROID_SERIAL` if multiple devices are connected.
 The script installs both debug APKs and writes 22 app window PNGs and a test log to a new directory under `app/build/`.
 The tests check visible content, alphabet spacing and Settings card shadows. Review the PNGs for other layout changes.
-Exercise questions and memory cards are randomized, so expect differences between runs.
+Device captures are for manual review because screen sizes and system rendering vary.
 
 # Versioning
 We use x.y.z versioning, where increasing x is reserved for major changes, y should be increased for public release, and z for internal testing. Always add a tag with version increasing.

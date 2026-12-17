@@ -11,6 +11,8 @@ import androidx.core.view.descendants
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -36,11 +38,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import kotlin.random.Random
 
 abstract class PageScreenshots {
     protected abstract val output: File
     protected abstract fun capture(window: View): Bitmap
     protected abstract fun waitForFrame()
+    protected open fun verifyScreenshot(name: String, bitmap: Bitmap) = Unit
 
     private val app = ApplicationProvider.getApplicationContext<App>()
     private val store = app.appModule.dataStore
@@ -110,6 +114,7 @@ abstract class PageScreenshots {
                 (region.left until region.right step 3).any { x -> bitmap.getPixel(x, y) != first }
             }
             assertTrue("Blank content in $name", painted)
+            verifyScreenshot(name, bitmap)
         } finally {
             bitmap.recycle()
         }
@@ -178,7 +183,12 @@ abstract class PageScreenshots {
     @Test
     fun exercise() {
         ActivityScenario.launch(MainActivity::class.java).use { screen ->
-            screen.onActivity { it.binding.bottomNavigation.selectedItemId = R.id.nav_graph_exercise }
+            screen.onActivity {
+                // Install the seeded model before the exercise fragments request it.
+                val factory = viewModelFactory { initializer { ExerciseViewModel(Random(42)) } }
+                ViewModelProvider(it, factory)[ExerciseViewModel::class.java]
+                it.binding.bottomNavigation.selectedItemId = R.id.nav_graph_exercise
+            }
             screen.shot("11-setup", R.id.recycler_view_exercise)
             screen.onActivity {
                 it.findViewById<RecyclerView>(R.id.recycler_view_exercise).getChildAt(0).performClick()
