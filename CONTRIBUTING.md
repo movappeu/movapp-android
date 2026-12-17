@@ -21,6 +21,8 @@ We communicate thru slack, google meet, github issues and rarely trello (Mostly 
 
 The Test workflow runs on pull requests to `main`, pushes to `main`, and manual runs.
 It builds the debug APK and runs unit tests without release credentials.
+On pull requests, it also runs release lint and builds an unsigned release bundle.
+Run `./gradlew -PunsignedRelease :app:lintVitalRelease :app:bundleRelease` to check the release locally.
 Open a successful run in GitHub Actions. Under Artifacts, download `app-debug.apk` within 14 days.
 For pull requests, the Link debug APK workflow adds a download link to the description.
 Each successful build updates the link between the hidden APK markers.
