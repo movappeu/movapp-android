@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import cz.movapp.android.hideKeyboard
 import cz.movapp.app.databinding.FragmentDictionaryFavoritesBinding
@@ -42,6 +43,7 @@ class DictionaryFavoritesFragment : Fragment() {
         val adapter = dictionarySharedViewModel.favoritesSearches.value ?: return
         adapter.favoritesIds = favoritesViewModel.favorites.value.orEmpty().map { it.translationId }.toMutableList()
         val query = dictionarySharedViewModel.searchQuery.value
+        binding.emptyFavorites.isVisible = adapter.favoritesIds.isEmpty() && query.isNullOrBlank()
         if (query.isNullOrBlank()) adapter.setFavorites() else adapter.search(query, true)
     }
 
