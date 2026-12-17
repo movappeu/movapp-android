@@ -1,6 +1,8 @@
 name: Deploy
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,7 +12,9 @@ jobs:
   distribute:
     if: github.ref == 'refs/heads/main'
     environment: google-play
-    concurrency: google-play-internal
+    concurrency:
+      group: google-play-internal
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

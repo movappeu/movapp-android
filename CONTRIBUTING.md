@@ -25,6 +25,8 @@ Open a successful run in GitHub Actions. Under Artifacts, download `app-debug.ap
 For pull requests, the Link debug APK workflow adds a download link to the description.
 Each successful build updates the link between the hidden APK markers.
 
+Each push to `main` starts the Deploy workflow in parallel with Test.
+Each new deployment cancels the previous run. Cancellation cannot undo a completed upload.
 The Deploy workflow uses the `google-play` environment. Allow only the `main` branch in its deployment rules.
 Store the Base64 files in `ANDROID_KEYSTORE_FILE` and `PLAY_CONFIG_JSON`.
 Store the signing values in `KEYSTORE_KEY_ALIAS`, `KEYSTORE_STORE_PASSWORD`, and `KEYSTORE_KEY_PASSWORD`.
@@ -61,7 +63,8 @@ We use x.y.z versioning, where increasing x is reserved for major changes, y sho
 
 # Release Process
 1. in `app/build.gradle` increase `versionName`
-2. After the change lands on `main`, select Actions → Deploy → Run workflow. Select `main` to upload to Google Play internal testing.
+2. After the change lands on `main`, check the automatic upload to Google Play internal testing in Actions → Deploy.
+   To retry a failed upload, select Run workflow and choose `main`.
 3. add git tag with version ie. `1.2.3` from `versionName`, tag message should be `Version 1.2.3` (just for info, no automation relates to it)
 4. manage testing requirements thru [Movapp-Gdrive/Testovani](https://drive.google.com/drive/folders/1hthF_hLV7QykVr4M2iNrZeaNjvkCF2Wf?usp=sharing)
 5. contact QA thru slack to start testing
