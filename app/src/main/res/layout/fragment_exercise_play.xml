@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:paddingHorizontal="@dimen/activity_horizontal_margin"
     android:paddingVertical="@dimen/activity_vertical_margin"
-    tools:context=".ui.exercise.setup.ExerciseSetupFragment">
+    tools:context=".ui.exercise.play.ExercisePlayFragment">
 
     <ImageView
         android:id="@+id/img_beta"
@@ -26,68 +26,76 @@
         app:layout_constraintBottom_toBottomOf="@id/img_beta"
         tools:text="1/5" />
 
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/card"
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        app:cardElevation="4dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingVertical="@dimen/exercise_gap"
         app:layout_constraintTop_toBottomOf="@id/img_beta"
-        app:strokeColor="@color/primaryColor"
-        app:strokeWidth="1dp">
+        app:layout_constraintBottom_toTopOf="@id/home">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="@dimen/activity_horizontal_margin"
-            android:paddingVertical="@dimen/activity_vertical_margin">
+            app:cardElevation="4dp"
+            app:strokeColor="@color/primaryColor"
+            app:strokeWidth="1dp">
 
-            <TextView
-                android:id="@+id/title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/exercise_play_title"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                android:id="@+id/word"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/title"
-                tools:text="SLOVO" />
-
-            <ImageView
-                android:id="@+id/image"
-                android:layout_width="@dimen/exercise_icon_size"
-                android:layout_height="@dimen/exercise_icon_size"
-                android:layout_marginTop="16dp"
-                android:src="@drawable/ic_open_book"
-                android:tint="@color/exercise_image_tint"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/word" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recycler_view_exercise"
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-                app:layout_constraintTop_toBottomOf="@id/image"
-                app:spanCount="2"
-                tools:itemCount="4"
-                tools:listitem="@layout/exercise_play_item" />
+                android:paddingHorizontal="@dimen/activity_horizontal_margin"
+                android:paddingVertical="@dimen/exercise_gap">
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/exercise_play_title"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
 
-    </com.google.android.material.card.MaterialCardView>
+                <TextView
+                    android:id="@+id/word"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/exercise_gap"
+                    android:textSize="24sp"
+                    android:textStyle="bold"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/title"
+                    tools:text="SLOVO" />
+
+                <ImageView
+                    android:id="@+id/image"
+                    android:layout_width="@dimen/exercise_icon_size"
+                    android:layout_height="@dimen/exercise_icon_size"
+                    android:layout_marginTop="@dimen/exercise_gap"
+                    android:src="@drawable/ic_open_book"
+                    android:tint="@color/exercise_image_tint"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/word" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_view_exercise"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/exercise_gap"
+                    app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
+                    app:layout_constraintTop_toBottomOf="@id/image"
+                    app:spanCount="2"
+                    tools:itemCount="4"
+                    tools:listitem="@layout/exercise_play_item" />
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+    </androidx.core.widget.NestedScrollView>
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guide_center"
@@ -99,28 +107,28 @@
     <Button
         android:id="@+id/home"
         style="@style/ExerciseButton"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:minWidth="@dimen/exercise_button_min_width"
+        android:layout_marginHorizontal="4dp"
+        android:minWidth="0dp"
         android:text="@string/exercise_play_button_home"
         app:layout_constraintEnd_toStartOf="@id/guide_center"
         app:layout_constraintHorizontal_chainStyle="spread"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/card" />
+        app:layout_constraintBottom_toBottomOf="parent" />
 
     <Button
         android:id="@+id/next"
         style="@style/ExerciseButton"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:minWidth="@dimen/exercise_button_min_width"
+        android:layout_marginHorizontal="4dp"
+        android:minWidth="0dp"
         android:text="@string/exercise_play_button_next"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/guide_center"
-        app:layout_constraintTop_toBottomOf="@id/card"
+        app:layout_constraintBottom_toBottomOf="parent"
         tools:visibility="visible" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

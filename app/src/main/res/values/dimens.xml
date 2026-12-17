@@ -22,5 +22,7 @@
     <dimen name="list_items_inline_with_searchbar_half_padding_sides">8dp</dimen>
     <dimen name="exercise_button_min_width">140dp</dimen>
     <dimen name="play_button_size">48dp</dimen>
-    <dimen name="exercise_icon_size">42dp</dimen>
+    <dimen name="exercise_icon_size">28dp</dimen>
+    <dimen name="exercise_gap">8dp</dimen>
+    <dimen name="finish_image_height">120dp</dimen>
 </resources>

@@ -19,7 +19,7 @@
     <string name="alphabet_ukrainian">Український алфавіт</string>
     <string name="alphabet_czech">Чеський алфавіт</string>
     <string name="search_word">Знайти слово</string>
-    <string name="title_settings">Налаштування</string>
+    <string name="title_settings">Опції</string>
     <string name="on_boarding_welcome">Ласкаво просимо до MOVAPP!</string>
     <string name="on_boarding_exit">Почати навчання</string>
     <string name="on_boarding_choice">Виберіть мову, яку хочете вивчити</string>
@@ -51,7 +51,7 @@
     <string name="fairy_tales_czech_origin">Чеські народні казки</string>
     <string name="fairy_tales_ukrainian_origin">Українські народні казки</string>
 
-    <string name="title_exercise">Практикували</string>
+    <string name="title_exercise">Вправи</string>
     <string name="exercise_finish_title">Вітаємо!</string>
     <string name="exercise_finish_subtitle">Ви успішно освоїли вправу.\n\nТепер можете продовжити практику або повернутися на головну сторінку.</string>
     <string name="exercise_finish_button_restart">Відтворити знову</string>
@@ -62,7 +62,16 @@
     <string name="exercise_setup_title">Спочатку виберіть одну або кілька тем, та можете розпочати.</string>
     <string name="exercise_setup_length">Встановіть тривалість вправи:</string>
     <string name="exercise_setup_button_start">Почати</string>
-    <string name="exercise_setup_error_select_categories">Vyber si tématické okruhy</string>
-    <string name="exercise_setup_error_select_length">Vyberte délku cvičení</string>
+    <string name="exercise_setup_error_select_categories">Виберіть хоча б одну тему</string>
+    <string name="exercise_setup_error_select_length">Виберіть кількість запитань</string>
 
+    <string name="empty_favorites">Натисніть зірочку біля фрази, щоб зберегти її тут.</string>
+    <string name="exercise_topic_basics">Основи</string>
+    <string name="exercise_topic_city">Місто</string>
+    <string name="exercise_topic_nature">Природа</string>
+    <string name="exercise_topic_children">Діти</string>
+    <string name="exercise_topic_education">Освіта</string>
+    <string name="exercise_topic_health">Здоров’я</string>
+    <string name="exercise_topic_work">Робота</string>
+    <string name="exercise_topic_other">Інше</string>
 </resources>

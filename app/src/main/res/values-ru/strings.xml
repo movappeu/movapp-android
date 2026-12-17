@@ -51,4 +51,13 @@
     <string name="fairy_tales_czech_origin">Чеські народні казки</string>
     <string name="fairy_tales_ukrainian_origin">Українські народні казки</string>
     <string name="title_exercise">Procvičování</string>
+    <string name="empty_favorites">Нажмите звёздочку рядом с фразой, чтобы сохранить её здесь.</string>
+    <string name="exercise_topic_basics">Основы</string>
+    <string name="exercise_topic_city">Город</string>
+    <string name="exercise_topic_nature">Природа</string>
+    <string name="exercise_topic_children">Дети</string>
+    <string name="exercise_topic_education">Учёба</string>
+    <string name="exercise_topic_health">Здоровье</string>
+    <string name="exercise_topic_work">Работа</string>
+    <string name="exercise_topic_other">Другое</string>
 </resources>

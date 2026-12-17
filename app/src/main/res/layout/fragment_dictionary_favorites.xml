@@ -18,4 +18,23 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:listitem="@layout/dictionary_translation_item" />
 
+    <TextView
+        android:id="@+id/empty_favorites"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:drawablePadding="16dp"
+        android:gravity="center"
+        android:text="@string/empty_favorites"
+        android:textColor="@color/primaryTextColor"
+        android:textSize="18sp"
+        android:visibility="gone"
+        app:drawableTopCompat="@drawable/ic_baseline_star_outline_24"
+        app:drawableTint="@color/primaryTextColor"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

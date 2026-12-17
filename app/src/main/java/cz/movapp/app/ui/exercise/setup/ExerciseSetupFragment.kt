@@ -71,12 +71,25 @@ class ExerciseSetupFragment : Fragment() {
 
         val items = metaCategories.map {
             ExerciseSetupAdapter.Item(
-                it.nameSource,
+                topicName(it),
                 it.metaCategories
             )
         }
 
         binding.recyclerViewExercise.adapter = ExerciseSetupAdapter(items)
+    }
+
+    // Topic IDs are shared across dictionary files. Labels follow the interface locale.
+    private fun topicName(topic: DictionaryMetaCategoryData) = when (topic.id) {
+        "rec3szGa8lQjYuHmu" -> getString(R.string.exercise_topic_basics)
+        "recc9dFMMaTAnceNp" -> getString(R.string.exercise_topic_city)
+        "recUYHnsZAPYR7J2H" -> getString(R.string.exercise_topic_nature)
+        "recezTNSU3bjXnkR9" -> getString(R.string.exercise_topic_children)
+        "rec3PjGjNinujiOjc" -> getString(R.string.exercise_topic_education)
+        "rec5CyU5OvVOmnXuB" -> getString(R.string.exercise_topic_health)
+        "recf0uqwveprzjeBc" -> getString(R.string.exercise_topic_work)
+        "rec5ljk9hvOjM5oUi" -> getString(R.string.exercise_topic_other)
+        else -> topic.nameSource
     }
 
     private fun Int.numExercises(): Int {

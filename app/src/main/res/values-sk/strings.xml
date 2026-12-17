@@ -65,4 +65,13 @@
     <string name="exercise_setup_error_select_categories">Vyber si tématické okruhy</string>
     <string name="exercise_setup_error_select_length">Vyberte délku cvičení</string>
 
+    <string name="empty_favorites">Ťuknutím na hviezdičku vedľa frázy ju uložíte sem.</string>
+    <string name="exercise_topic_basics">Základy</string>
+    <string name="exercise_topic_city">Mesto</string>
+    <string name="exercise_topic_nature">Príroda</string>
+    <string name="exercise_topic_children">Deti</string>
+    <string name="exercise_topic_education">Vzdelanie</string>
+    <string name="exercise_topic_health">Zdravie</string>
+    <string name="exercise_topic_work">Práca</string>
+    <string name="exercise_topic_other">Ostatné</string>
 </resources>

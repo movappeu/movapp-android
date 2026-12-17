@@ -25,7 +25,7 @@
         android:textColor="@color/exercise_setup_selector"
         android:autoSizeTextType="uniform"
         android:autoSizeMaxTextSize="20sp"
-        android:autoSizeMinTextSize="18sp"
+        android:autoSizeMinTextSize="14sp"
         android:textSize="20sp"
         android:maxLines="1"
         app:layout_constraintBottom_toBottomOf="parent"
