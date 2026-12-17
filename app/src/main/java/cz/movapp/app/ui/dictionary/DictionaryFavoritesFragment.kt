@@ -6,20 +6,17 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Observer
 import cz.movapp.android.hideKeyboard
-import cz.movapp.app.FavoritesViewModel
 import cz.movapp.app.MainViewModel
-import cz.movapp.app.data.Favorites
 import cz.movapp.app.databinding.FragmentDictionaryFavoritesBinding
 
 class DictionaryFavoritesFragment : Fragment() {
 
     private var _binding: FragmentDictionaryFavoritesBinding? = null
 
-    private val dictionarySharedViewModel: DictionaryViewModel by activityViewModels()
+    private val dictionarySharedViewModel by dictionaryViewModels()
     private val mainSharedViewModel: MainViewModel by activityViewModels()
-    private val favoritesViewModel: FavoritesViewModel by activityViewModels()
+    private val favoritesViewModel get() = dictionarySharedViewModel.favoritesViewModel
 
     private val binding get() = _binding!!
 
@@ -36,48 +33,20 @@ class DictionaryFavoritesFragment : Fragment() {
 
         dictionarySharedViewModel.favoritesSearches.observe(viewLifecycleOwner) {
             recyclerView.adapter = it
+            refreshFavorites()
         }
-
-        favoritesViewModel.favorites.observe(viewLifecycleOwner) { it ->
-            reloadFavoritesIds(it)
-        }
-
-        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner, Observer { lang ->
-            val adapter = getRVAdapter()
-
-            if(adapter.langPair != lang){
-                dictionarySharedViewModel.onLanguageChanged(lang)
-
-                if (favoritesViewModel.favorites.value != null) {
-                    reloadFavoritesIds(favoritesViewModel.favorites.value!!)
-                }
-
-                adapter.notifyDataSetChanged()
-            }
-        })
-
-        dictionarySharedViewModel.searchQuery.observe(viewLifecycleOwner) {
-            if (dictionarySharedViewModel.searchQuery.value != null) {
-
-                dictionarySharedViewModel.favoritesSearches.value?.search(
-                    dictionarySharedViewModel.searchQuery.value!!, true
-                )
-            }
-        }
+        favoritesViewModel.favorites.observe(viewLifecycleOwner) { refreshFavorites() }
+        dictionarySharedViewModel.searchQuery.observe(viewLifecycleOwner) { refreshFavorites() }
+        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner, dictionarySharedViewModel::onLanguageChanged)
 
         return root
     }
 
-    private fun reloadFavoritesIds(favoritesIds: List<Favorites>) {
-        val adapter = getRVAdapter()
-
-        adapter.favoritesIds = favoritesIds.map { it.translationId } as MutableList
-
-        adapter.setFavorites()
-    }
-
-    private fun getRVAdapter(): DictionaryPhrasesSearchAllAdapter {
-        return binding.recyclerViewDictionaryFavorites.adapter as DictionaryPhrasesSearchAllAdapter
+    private fun refreshFavorites() {
+        val adapter = dictionarySharedViewModel.favoritesSearches.value ?: return
+        adapter.favoritesIds = favoritesViewModel.favorites.value.orEmpty().map { it.translationId }.toMutableList()
+        val query = dictionarySharedViewModel.searchQuery.value
+        if (query.isNullOrBlank()) adapter.setFavorites() else adapter.search(query, true)
     }
 
     override fun onPause() {

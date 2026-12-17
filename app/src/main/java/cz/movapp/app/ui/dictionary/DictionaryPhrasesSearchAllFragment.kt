@@ -6,10 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.RecyclerView
 import cz.movapp.android.hideKeyboard
-import cz.movapp.app.FavoritesViewModel
 import cz.movapp.app.MainViewModel
 import cz.movapp.app.databinding.FragmentDictionaryPhrasesSearchAllBinding
 
@@ -17,8 +15,8 @@ class DictionaryPhrasesSearchAllFragment : Fragment() {
 
     private var _binding: FragmentDictionaryPhrasesSearchAllBinding? = null
 
-    private val dictionarySharedViewModel: DictionaryViewModel by activityViewModels()
-    private val favoritesViewModel: FavoritesViewModel by activityViewModels()
+    private val dictionarySharedViewModel by dictionaryViewModels()
+    private val favoritesViewModel get() = dictionarySharedViewModel.favoritesViewModel
     private val mainSharedViewModel: MainViewModel by activityViewModels()
     private var adapterDataObservers = mutableListOf<RecyclerView.AdapterDataObserver>()
 
@@ -40,28 +38,23 @@ class DictionaryPhrasesSearchAllFragment : Fragment() {
         dictionarySharedViewModel.translationsSearches.observe(viewLifecycleOwner) {
             unregisterSearchObservers()
             recyclerView.adapter = it
-            registerSearchObservers(recyclerView.adapter as DictionaryPhrasesSearchAllAdapter)
+            registerSearchObservers(it)
+            it.favoritesIds = favoritesViewModel.favorites.value.orEmpty().map { fav -> fav.translationId }.toMutableList()
+            it.search(dictionarySharedViewModel.searchQuery.value.orEmpty())
         }
 
         favoritesViewModel.favorites.observe(viewLifecycleOwner) { it ->
             val favoritesIds = mutableListOf<String>()
             it.forEach { favoritesIds.add(it.translationId) }
 
-            val adapter = recyclerView.adapter as DictionaryPhrasesSearchAllAdapter
+            val adapter = dictionarySharedViewModel.translationsSearches.value ?: return@observe
             if(adapter.favoritesIds != favoritesIds){
                 adapter.favoritesIds = favoritesIds
                 adapter.notifyDataSetChanged()
             }
         }
 
-        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner, Observer { lang ->
-            val adapter =
-                binding.recyclerViewDictionarySearch.adapter as DictionaryPhrasesSearchAllAdapter
-            if(adapter.langPair != lang){
-                dictionarySharedViewModel.onLanguageChanged(lang)
-                adapter.notifyDataSetChanged()
-            }
-        })
+        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner, dictionarySharedViewModel::onLanguageChanged)
 
         dictionarySharedViewModel.searchQuery.observe(viewLifecycleOwner) {
             if (it != null) {

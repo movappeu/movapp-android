@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import cz.movapp.android.playSound
 import cz.movapp.app.App
 import cz.movapp.app.BuildConfig
@@ -16,6 +20,17 @@ import timber.log.Timber
 import kotlin.random.Random
 
 class ExerciseViewModel : ViewModel() {
+
+    private val _dictionary = MutableLiveData<DictionaryDatasource.Dictionary>()
+    val dictionary: LiveData<DictionaryDatasource.Dictionary> = _dictionary
+
+    init {
+        viewModelScope.launch {
+            _dictionary.value = withContext(Dispatchers.IO) {
+                DictionaryDatasource.load(App.ctx, LanguagePair.getDefault())
+            }
+        }
+    }
 
     private val _exerciseState = MutableLiveData<ExerciseState>()
     val exerciseState: LiveData<ExerciseState> = _exerciseState
@@ -42,11 +57,12 @@ class ExerciseViewModel : ViewModel() {
 
         val category = selectedCategories.random()
 
-        val sections = DictionaryDatasource.loadSections(App.ctx, LanguagePair.getDefault())
+        val data = checkNotNull(dictionary.value)
+        val sections = data.sections
 
         val section = sections.find { category.contentEquals(it.id) }
 
-        val translations = DictionaryDatasource.loadTranslations(App.ctx, LanguagePair.getDefault())
+        val translations = data.translations
 
         val phrases = mutableListOf<DictionaryTranslationsData>()
         fillPhrases(phrases, section?.phrases_ids, translations)

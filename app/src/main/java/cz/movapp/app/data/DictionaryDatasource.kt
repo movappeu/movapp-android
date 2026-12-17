@@ -7,41 +7,37 @@ import cz.movapp.app.ui.dictionary.DictionaryMetaCategoryData
 import cz.movapp.app.ui.dictionary.DictionarySectionsData
 import cz.movapp.app.ui.dictionary.DictionaryTranslationsData
 import org.json.JSONObject
-import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.Locale
 
 object DictionaryDatasource {
 
-    private val sectionsCache = mutableMapOf<String,List<DictionarySectionsData>>()
-    private val translationsCache = mutableMapOf<String,List<DictionaryTranslationsData>>()
-    private val metaCategoriesCache = mutableMapOf<String,List<DictionaryMetaCategoryData>>()
+    data class Dictionary(
+        val sections: List<DictionarySectionsData>,
+        val translations: List<DictionaryTranslationsData>,
+        val metaCategories: List<DictionaryMetaCategoryData>
+    )
 
-    private fun loadSectionsFromAssets(context: Context, langStorageString: String): List<DictionarySectionsData> {
-        var jsonString: String = ""
-        var dict = mutableListOf<DictionarySectionsData>()
+    private val cache = ConcurrentHashMap<String, Dictionary>()
 
-        try {
-            jsonString = context.assets.open("${langStorageString}-dictionary.json").bufferedReader().use { it.readText() }
-        } catch (ioException: IOException) {
-            ioException.printStackTrace()
+    fun load(context: Context, langPair: LanguagePair): Dictionary {
+        val key = createLangAssetsString(langPair)
+        return cache.getOrPut(key) {
+            val json = context.assets.open("$key-dictionary.json").bufferedReader().use {
+                JSONObject(it.readText())
+            }
+            Dictionary(readSections(json), readTranslations(json), readMetaCategories(json))
         }
+    }
 
-        val jsonArr = JSONObject(jsonString).getJSONArray("categories")
+    private fun readSections(json: JSONObject): List<DictionarySectionsData> {
+        val dict = mutableListOf<DictionarySectionsData>()
+        val jsonArr = json.getJSONArray("categories")
 
         for (i in 0 until jsonArr.length()) {
             val jsonObj = jsonArr.getJSONObject(i)
 
-            try {
-                if (jsonObj.getBoolean("hidden")) {
-                    continue
-                }
-            } catch (_: Exception) {}
-
-            try {
-                if (jsonObj.getBoolean("metaOnly")) {
-                    continue
-                }
-            } catch (_: Exception) {}
+            if (jsonObj.optBoolean("hidden") || jsonObj.optBoolean("metaOnly")) continue
 
             var phrases = mutableListOf<String>()
 
@@ -64,17 +60,9 @@ object DictionaryDatasource {
         return dict
     }
 
-    private fun loadTranslationsFromAssets(context: Context, langStorageString: String): List<DictionaryTranslationsData> {
-        var jsonString: String = ""
-        var translations = mutableListOf<DictionaryTranslationsData>()
-
-        try {
-            jsonString = context.assets.open("${langStorageString}-dictionary.json").bufferedReader().use { it.readText() }
-        } catch (ioException: IOException) {
-            ioException.printStackTrace()
-        }
-
-        val jsonObj = JSONObject(jsonString).getJSONObject("phrases")
+    private fun readTranslations(json: JSONObject): List<DictionaryTranslationsData> {
+        val translations = mutableListOf<DictionaryTranslationsData>()
+        val jsonObj = json.getJSONObject("phrases")
 
         for (i in jsonObj.keys()) {
             val jsonItemObj = jsonObj.getJSONObject(i)
@@ -103,17 +91,9 @@ object DictionaryDatasource {
         return translations
     }
 
-    private fun loadMetaCategoriesFromAssets(context: Context, langStorageString: String): List<DictionaryMetaCategoryData> {
-        var jsonString = ""
+    private fun readMetaCategories(json: JSONObject): List<DictionaryMetaCategoryData> {
         val dict = mutableListOf<DictionaryMetaCategoryData>()
-
-        try {
-            jsonString = context.assets.open("${langStorageString}-dictionary.json").bufferedReader().use { it.readText() }
-        } catch (ioException: IOException) {
-            ioException.printStackTrace()
-        }
-
-        val jsonArr = JSONObject(jsonString).getJSONArray("categories")
+        val jsonArr = json.getJSONArray("categories")
 
         for (i in 0 until jsonArr.length()) {
             val jsonObj = jsonArr.getJSONObject(i)
@@ -140,50 +120,5 @@ object DictionaryDatasource {
         }
 
         return dict
-    }
-
-    fun loadSections(context: Context, langPair: LanguagePair): List<DictionarySectionsData> {
-        return lazySectionsCacheLoad(context, createLangAssetsString(langPair))
-    }
-
-    fun loadTranslations(context: Context, langPair: LanguagePair): List<DictionaryTranslationsData> {
-        return lazyTranslationsCacheLoad(context, createLangAssetsString(langPair))
-    }
-
-    fun loadMetaCategories(context: Context, langPair: LanguagePair): List<DictionaryMetaCategoryData> {
-        return lazyMetaCategoriesCacheLoad(context, createLangAssetsString(langPair))
-    }
-
-    private fun lazySectionsCacheLoad(context: Context, langStorageString: String): List<DictionarySectionsData> {
-        var selected = sectionsCache[langStorageString]
-        return if (selected == null) {
-            selected = loadSectionsFromAssets(context, langStorageString)
-            sectionsCache[langStorageString] = selected
-            selected
-        } else {
-            selected
-        }
-    }
-
-    private fun lazyTranslationsCacheLoad(context: Context, langStorageString: String): List<DictionaryTranslationsData> {
-        var selected = translationsCache[langStorageString]
-        return if (selected == null) {
-            selected = loadTranslationsFromAssets(context, langStorageString)
-            translationsCache[langStorageString] = selected
-            selected
-        } else {
-            selected
-        }
-    }
-
-    private fun lazyMetaCategoriesCacheLoad(context: Context, langStorageString: String): List<DictionaryMetaCategoryData> {
-        var selected = metaCategoriesCache[langStorageString]
-        return if (selected == null) {
-            selected = loadMetaCategoriesFromAssets(context, langStorageString)
-            metaCategoriesCache[langStorageString] = selected
-            selected
-        } else {
-            selected
-        }
     }
 }

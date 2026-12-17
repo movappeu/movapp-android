@@ -8,12 +8,13 @@ plugins {
 apply from: rootProject.file("Utils.gradle")
 
 android {
-    compileSdk 33
+    namespace "cz.movapp.app"
+    compileSdk 36
 
     defaultConfig {
         applicationId "cz.movapp.app"
         minSdk 21
-        targetSdk 33
+        targetSdk 36
         versionCode getGitVersionCode()
         versionName "1.7.4"
 
@@ -60,9 +61,13 @@ android {
     }
     kotlinOptions {
         jvmTarget = '1.8'
-        freeCompilerArgs = ['-Xjvm-default=compatibility']
+        freeCompilerArgs = ['-Xjvm-default=all-compatibility']
+    }
+    testOptions {
+        unitTests.includeAndroidResources = true
     }
     buildFeatures {
+        buildConfig true
         viewBinding true
         dataBinding true
     }
@@ -79,7 +84,7 @@ dependencies {
     implementation "androidx.lifecycle:lifecycle-livedata-ktx:$lifecycle"
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycle"
 
-    def nav_version = "2.5.3"
+    def nav_version = "2.8.9"
     implementation "androidx.navigation:navigation-fragment-ktx:$nav_version"
     implementation "androidx.navigation:navigation-ui-ktx:$nav_version"
     implementation "androidx.navigation:navigation-dynamic-features-fragment:$nav_version"
@@ -87,7 +92,7 @@ dependencies {
 
     implementation 'androidx.webkit:webkit:1.5.0'
 
-    def room_version = '2.4.3'
+    def room_version = '2.7.2'
     implementation "androidx.room:room-runtime:$room_version"
     kapt "androidx.room:room-compiler:$room_version"
     implementation "androidx.room:room-ktx:$room_version"
@@ -109,6 +114,7 @@ dependencies {
     testImplementation "org.mockito.kotlin:mockito-kotlin:4.0.0"
 
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
     androidTestImplementation 'androidx.test.ext:junit:1.1.4'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.0'
 
