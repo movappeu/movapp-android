@@ -56,4 +56,45 @@ class ExerciseViewModelTest {
             assertSame(ExerciseState.End, model.exerciseState.value)
         }
     }
+
+    @Test
+    fun shortSectionsSupplyEachOtherWithEligiblePhrases() {
+        val model = ExerciseViewModel()
+        awaitUi("dictionary") { model.dictionary.value != null }
+        val dictionary = model.dictionary.value!!
+        val eligible = dictionary.translations.filter {
+            it.main_translation.trim().count { ch -> ch == ' ' } < 2
+        }.map { it.id }.toSet()
+        val small = dictionary.sections.filter { section ->
+            section.phrases_ids.count { it in eligible } in 1 until 20
+        }
+        val allowed = small.flatMap { it.phrases_ids }.toSet().intersect(eligible)
+        assertTrue("Need at least 20 eligible phrases across sections", allowed.size >= 20)
+        model.prepareExercise(small.map { it.id }.toMutableList(), 5)
+        model.startNewExercise()
+        repeat(5) {
+            val state = model.exerciseState.value as ExerciseState.Exercise
+            assertEquals(4, state.question.phrases.size)
+            assertTrue(state.question.phrases.all { it.id in allowed })
+            model.onNextButtonClick()
+        }
+        assertSame(ExerciseState.End, model.exerciseState.value)
+    }
+
+    @Test
+    fun everySelectableCategoryCanSupplyTheLongestExercise() {
+        for (pair in cz.movapp.app.data.LanguagePair.values()) {
+            val data = cz.movapp.app.data.DictionaryDatasource.load(
+                org.robolectric.RuntimeEnvironment.getApplication(), pair
+            )
+            val eligible = data.translations.filter {
+                it.main_translation.trim().count { c -> c == ' ' } < 2
+            }.map { it.id }.toSet()
+            for (category in data.metaCategories) {
+                val choices = data.sections.filter { it.id in category.metaCategories }
+                    .flatMap { it.phrases_ids }.toSet().intersect(eligible)
+                assertTrue("$pair ${category.id} has only ${choices.size} choices", choices.size >= 40)
+            }
+        }
+    }
 }
