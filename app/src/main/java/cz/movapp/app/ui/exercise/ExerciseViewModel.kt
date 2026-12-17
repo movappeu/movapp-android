@@ -26,9 +26,10 @@ class ExerciseViewModel(private val random: Random = Random.Default) : ViewModel
 
     init {
         viewModelScope.launch {
-            _dictionary.value = withContext(Dispatchers.IO) {
+            val loadedDictionary: DictionaryDatasource.Dictionary = withContext(Dispatchers.IO) {
                 DictionaryDatasource.load(App.ctx, LanguagePair.getDefault())
             }
+            _dictionary.value = loadedDictionary
         }
     }
 
