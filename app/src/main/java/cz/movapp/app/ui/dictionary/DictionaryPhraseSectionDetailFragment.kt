@@ -5,8 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
-import cz.movapp.app.MainViewModel
 import cz.movapp.app.databinding.FragmentDictionaryPhraseSectionDetailBinding
 
 class DictionaryPhraseSectionDetailFragment : Fragment() {
@@ -15,7 +13,6 @@ class DictionaryPhraseSectionDetailFragment : Fragment() {
 
     private val dictionarySharedViewModel by dictionaryViewModels()
     private val favoritesViewModel get() = dictionarySharedViewModel.favoritesViewModel
-    private val mainSharedViewModel: MainViewModel by activityViewModels()
 
     // This property is only valid between onCreateView and
     // onDestroyView.
@@ -42,8 +39,6 @@ class DictionaryPhraseSectionDetailFragment : Fragment() {
         favoritesViewModel.favorites.observe(viewLifecycleOwner) { it ->
             dictionarySharedViewModel.translations.value?.favoritesIds = it.map { it.translationId }.toMutableList()
         }
-
-        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner, dictionarySharedViewModel::onLanguageChanged)
 
         dictionarySharedViewModel.translationsIds.observe(viewLifecycleOwner) {
             if (it.isNotEmpty()) {

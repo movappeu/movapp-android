@@ -5,9 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
 import cz.movapp.android.hideKeyboard
-import cz.movapp.app.MainViewModel
 import cz.movapp.app.databinding.FragmentDictionaryFavoritesBinding
 
 class DictionaryFavoritesFragment : Fragment() {
@@ -15,7 +13,6 @@ class DictionaryFavoritesFragment : Fragment() {
     private var _binding: FragmentDictionaryFavoritesBinding? = null
 
     private val dictionarySharedViewModel by dictionaryViewModels()
-    private val mainSharedViewModel: MainViewModel by activityViewModels()
     private val favoritesViewModel get() = dictionarySharedViewModel.favoritesViewModel
 
     private val binding get() = _binding!!
@@ -37,7 +34,6 @@ class DictionaryFavoritesFragment : Fragment() {
         }
         favoritesViewModel.favorites.observe(viewLifecycleOwner) { refreshFavorites() }
         dictionarySharedViewModel.searchQuery.observe(viewLifecycleOwner) { refreshFavorites() }
-        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner, dictionarySharedViewModel::onLanguageChanged)
 
         return root
     }

@@ -5,10 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.RecyclerView
 import cz.movapp.android.hideKeyboard
-import cz.movapp.app.MainViewModel
 import cz.movapp.app.databinding.FragmentDictionaryPhrasesSearchAllBinding
 
 class DictionaryPhrasesSearchAllFragment : Fragment() {
@@ -17,7 +15,6 @@ class DictionaryPhrasesSearchAllFragment : Fragment() {
 
     private val dictionarySharedViewModel by dictionaryViewModels()
     private val favoritesViewModel get() = dictionarySharedViewModel.favoritesViewModel
-    private val mainSharedViewModel: MainViewModel by activityViewModels()
     private var adapterDataObservers = mutableListOf<RecyclerView.AdapterDataObserver>()
 
     // This property is only valid between onCreateView and
@@ -53,8 +50,6 @@ class DictionaryPhrasesSearchAllFragment : Fragment() {
                 adapter.notifyDataSetChanged()
             }
         }
-
-        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner, dictionarySharedViewModel::onLanguageChanged)
 
         dictionarySharedViewModel.searchQuery.observe(viewLifecycleOwner) {
             if (it != null) {
