@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # This job can edit PRs. Never check out PR code or unpack its artifacts.
-      - uses: actions/github-script@373c709c69115d41ff229c7e5df9f8788daa9553 # v9
+      - uses: actions/github-script@v9.0.0
         with:
           script: |
             const run = context.payload.workflow_run
