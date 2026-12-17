@@ -5,9 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
-import cz.movapp.app.MainViewModel
 import cz.movapp.app.databinding.FragmentDictionaryPhraseSectionsBinding
 
 class DictionaryPhraseSectionsFragment : Fragment() {
@@ -15,10 +13,7 @@ class DictionaryPhraseSectionsFragment : Fragment() {
     private var _binding: FragmentDictionaryPhraseSectionsBinding? = null
     private val binding get() = _binding!!
 
-
     private val dictionarySharedViewModel by dictionaryViewModels()
-
-    private val mainSharedViewModel: MainViewModel by activityViewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -40,8 +35,6 @@ class DictionaryPhraseSectionsFragment : Fragment() {
                     .navigate(DictionaryPhraseSectionsFragmentDirections.toSectionDetail())
             }
         }
-
-        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner, dictionarySharedViewModel::onLanguageChanged)
 
         return root
     }

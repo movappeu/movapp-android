@@ -51,7 +51,6 @@ class DictionaryViewModel(
     private var loadJob: Job? = null
 
     fun onLanguageChanged(lang: LanguagePair) {
-        // Several tabs observe the same language change. Start one load for all of them.
         if (lang == requestedLanguage) return
         requestedLanguage = lang
         // A slow load for the previous language must not replace the new results.
