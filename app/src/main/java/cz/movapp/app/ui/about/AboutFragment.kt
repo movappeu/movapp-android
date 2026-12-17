@@ -143,17 +143,17 @@ class AboutFragment : Fragment() {
                 position: Int,
                 id: Long
             ) {
+                val lang = (adapterView?.getItemAtPosition(position) as NativeLanguageSpinnerItem).lang
+                // Restoring the selection can trigger this callback again.
+                if (mainSharedViewModel.selectedNativeLanguage.value == lang) return
+
                 selectedLanguageObserver?.let {
                     mainSharedViewModel.selectedLanguage.removeObserver(it)
                 }
-                val lang = (adapterView?.getItemAtPosition(position) as NativeLanguageSpinnerItem).lang
-
-                if (mainSharedViewModel.selectedLanguage.value!!.from != lang) {
-                    mainSharedViewModel.selectLanguage(
-                        LanguagePair.values().filter { it.from == lang }[0]
-                    )
+                if (mainSharedViewModel.selectedLanguage.value?.from != lang) {
+                    mainSharedViewModel.selectLanguage(LanguagePair.values().first { it.from == lang })
+                    mainSharedViewModel.storeLanguage()
                 }
-
                 mainSharedViewModel.selectNativeLanguage(lang)
             }
 
@@ -206,7 +206,9 @@ class AboutFragment : Fragment() {
                 position: Int,
                 id: Long
             ) {
-                mainSharedViewModel.selectLanguage((adapterView?.getItemAtPosition(position) as LanguageSpinnerItem).lang)
+                val pair = (adapterView?.getItemAtPosition(position) as LanguageSpinnerItem).lang
+                if (mainSharedViewModel.selectedLanguage.value == pair) return
+                mainSharedViewModel.selectLanguage(pair)
                 mainSharedViewModel.storeLanguage()
             }
 
