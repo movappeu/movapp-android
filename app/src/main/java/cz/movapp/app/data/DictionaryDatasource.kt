@@ -18,6 +18,8 @@ object DictionaryDatasource {
         val metaCategories: List<DictionaryMetaCategoryData>
     )
 
+    // Dictionary and exercise screens can load the same asset on separate threads.
+    // Cache all three lists together so each screen can reuse the parsed file.
     private val cache = ConcurrentHashMap<String, Dictionary>()
 
     fun load(context: Context, langPair: LanguagePair): Dictionary {

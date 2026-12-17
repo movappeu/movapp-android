@@ -35,6 +35,7 @@ class DictionaryPhraseSectionDetailFragment : Fragment() {
         dictionarySharedViewModel.translations.observe(viewLifecycleOwner) {
             recyclerView.adapter = it
             it.favoritesIds = favoritesViewModel.favorites.value.orEmpty().map { fav -> fav.translationId }.toMutableList()
+            // The selection may already have arrived while the adapter was still loading.
             it.selectTranslations(dictionarySharedViewModel.translationsIds.value.orEmpty())
         }
 
