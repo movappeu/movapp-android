@@ -146,74 +146,36 @@
                     android:textSize="16sp" />
             </RelativeLayout>
 
-            <RelativeLayout
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:gravity="center_horizontal"
-                android:orientation="horizontal"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent">
-
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
 
                 <ImageView
                     android:id="@+id/fairy_tale_back_button"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_alignParentStart="true"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginStart="100dp"
-                    android:layout_marginEnd="150dp"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentBottom="true"
-                    android:adjustViewBounds="true"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:padding="@dimen/general_padding"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/player_back"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    android:src="@drawable/player_back" />
 
                 <ImageView
                     android:id="@+id/fairy_tale_play_button"
                     android:layout_width="60dp"
                     android:layout_height="60dp"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentEnd="true"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginStart="150dp"
-                    android:layout_marginEnd="150dp"
-                    android:adjustViewBounds="true"
                     android:padding="@dimen/general_padding"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/player_play"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
-
+                    android:src="@drawable/player_play" />
 
                 <ImageView
                     android:id="@+id/fairy_tale_forward_button"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_alignParentEnd="true"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginStart="150dp"
-                    android:layout_marginEnd="100dp"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentBottom="true"
-                    android:adjustViewBounds="true"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:padding="@dimen/general_padding"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/player_forward"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
-
-
-            </RelativeLayout>
+                    android:src="@drawable/player_forward" />
+            </LinearLayout>
 
         </LinearLayout>
 
