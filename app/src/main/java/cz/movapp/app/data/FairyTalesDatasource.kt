@@ -52,7 +52,17 @@ data class TimeData(
 
 data class FairyTale(
     @SerializedName("timeline") val sections: List<TimeData>? = null
-)
+) {
+    fun positionAt(seconds: Float, language: Language): Int =
+        sections.orEmpty().indexOfFirst { row ->
+            val line = row.getValue(language.langCode)
+            line != null && seconds >= line.start && seconds <= line.end
+        }
+
+    fun timestampAt(index: Int, language: Language): Float =
+        sections?.getOrNull(index)?.getValue(language.langCode)?.start ?: 0f
+}
+
 class FairyTalesDatasource(private val context: Context) {
     private var cache: List<Pair<MetaFairyTale, FairyTale>>? = null
     private var cacheDrawables: Map<String,Drawable>? = null

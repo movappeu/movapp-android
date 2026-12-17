@@ -252,11 +252,16 @@ class MediaPlayerForegroundService : Service()  {
     }
 
     private fun createNotification(slug: String, toName: String, fromName: String): Notification {
-        val notificationIntent = Intent(this, MainActivity::class.java)
+        // The player owns the service. Bring its task back without creating another
+        // MainActivity or replacing the player fragment and its playback position.
+        val notificationIntent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
         val pendingIntent = PendingIntent.getActivity(
-            this,
-            0, notificationIntent, PendingIntent.FLAG_MUTABLE
+            this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE
         )
+        mediaSession!!.setSessionActivity(pendingIntent)
 
         val bitmap = try {
             val imageStream = applicationContext.assets.open("images/android/${slug}/${slug}.webp")

@@ -20,7 +20,6 @@ import androidx.recyclerview.widget.RecyclerView
 import cz.movapp.app.MainViewModel
 import cz.movapp.app.MediaPlayerForegroundService
 import cz.movapp.app.R
-import cz.movapp.app.data.FairyTale
 import cz.movapp.app.data.Language
 import cz.movapp.app.data.LanguagePair
 import cz.movapp.app.data.MetaFairyTale
@@ -139,30 +138,6 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
 
             PlayerState.STOPPED -> {}
         }
-    }
-
-    private fun getFairyTalePosition(fairyTale: FairyTale, mediaPosition: Float, lang: Language): Int {
-        var i = 0
-
-        for (record in fairyTale.sections!!) {
-
-            val recordLang = record.getValue(lang.langCode)  ?: continue
-
-            if (mediaPosition >= recordLang.start && mediaPosition <= recordLang.end) {
-                return i
-            }
-            i++
-        }
-
-        return -1
-    }
-
-    private fun getFairyTaleTimestamp(fairyTale: FairyTale, column: Int, lang: Language): Float {
-        if (column < 0) {
-            return 0F
-        }
-
-        return fairyTale.sections!![column].getValue(lang.langCode)?.start ?: 0F
     }
 
     private fun getFlagDrawable(langCode: String): Int {
@@ -304,7 +279,7 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
                     binding.fairyTalePlayerSeekbar.max = dur
                     binding.fairyTalePlayerSeekbar.progress = ct
 
-                    val i = getFairyTalePosition(fairyTale, ct/1000F, getMediaLang())
+                    val i = fairyTale.positionAt(ct/1000F, getMediaLang())
 
                     if (emphasizedColumn < i ) {
                         seekFairyTaleBilingual(
@@ -361,7 +336,7 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
 
             val columnCallback = object: (Int) -> Unit {
                 override fun invoke(column: Int) {
-                    val seekTo = (getFairyTaleTimestamp(fairyTale, column, getMediaLang()) * 1000).toInt()
+                    val seekTo = (fairyTale.timestampAt(column, getMediaLang()) * 1000).toInt()
                     sendMediaPlayerOnlyChangeLang(
                         "stories/${slug}/${getMediaLang().langCode}.mp3",
                         toName,
@@ -376,7 +351,7 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
                 override fun invoke(pos: Int): EmphasizerEvaluation {
                     val playerPos = currentTime.get() / 1000F
 
-                    val fairyTalePosition = getFairyTalePosition(fairyTale, playerPos, getMediaLang())
+                    val fairyTalePosition = fairyTale.positionAt(playerPos, getMediaLang())
 
                     if (pos < fairyTalePosition) {
                         return EmphasizerEvaluation.LOWER
@@ -571,7 +546,7 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
                     "stories/${slug}/${getMediaLang().langCode}.mp3",
                     toNameChange,
                     fromNameChange,
-                    (getFairyTaleTimestamp(fairyTale, emphasizedColumn, getMediaLang()) * 1000).toInt()
+                    (fairyTale.timestampAt(emphasizedColumn, getMediaLang()) * 1000).toInt()
                 )
 
                 recyclerViewTo.scrollToPosition(emphasizedColumn)
