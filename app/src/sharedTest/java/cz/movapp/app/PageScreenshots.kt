@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.view.View
 import android.widget.GridView
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.descendants
 import androidx.datastore.preferences.core.edit
@@ -249,7 +250,12 @@ abstract class PageScreenshots {
             screen.onActivity { it.findViewById<ViewPager2>(R.id.pager).setCurrentItem(1, false) }
             screen.shot("18-memory", R.id.grid_view_memory_game) { (it as GridView).childCount > 0 }
             screen.onActivity { it.findViewById<ViewPager2>(R.id.pager).setCurrentItem(2, false) }
-            screen.shot("19-stories", R.id.recycler_view_children_fairy_tales)
+            screen.shot("19-stories", R.id.recycler_view_children_fairy_tales) { list ->
+                list as RecyclerView
+                (0 until list.childCount).all { index ->
+                    list.getChildAt(index).findViewById<ImageView>(R.id.fairy_tale_image).drawable != null
+                }
+            }
             screen.onActivity {
                 it.findViewById<RecyclerView>(R.id.recycler_view_children_fairy_tales).getChildAt(0).performClick()
             }

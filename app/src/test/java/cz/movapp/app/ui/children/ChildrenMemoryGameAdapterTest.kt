@@ -1,6 +1,7 @@
 package cz.movapp.app.ui.children
 
 import android.widget.GridView
+import cz.movapp.app.awaitUi
 import cz.movapp.app.data.LanguagePair
 import org.junit.Assert.*
 import org.junit.Test
@@ -19,9 +20,12 @@ class ChildrenMemoryGameAdapterTest {
         val app = RuntimeEnvironment.getApplication()
         val model = ChildrenMemoryGameViewModel(app)
         model.createNewGame(LanguagePair.CsToUk)
+        awaitUi("initial board") { model.memoryGameAdapter.value != null }
+        val firstBoard = model.memoryGameAdapter.value
         model.discovered[0][0] = true
         model.toggleVolume()
         model.createNewGame(LanguagePair.UkToCs)
+        awaitUi("replacement board") { model.memoryGameAdapter.value !== firstBoard }
         assertTrue(model.discovered.flatten().none { it })
         assertEquals(true, model.mute.value)
 
@@ -36,6 +40,8 @@ class ChildrenMemoryGameAdapterTest {
         pairs.values.forEach { pair ->
             assertEquals(2, pair.size)
             assertEquals(1, pair.count { it.mainSound })
+            pair.forEach { assertNotNull(it.drawable) }
+            assertNotSame(pair.first().drawable, pair.last().drawable)
         }
     }
 }

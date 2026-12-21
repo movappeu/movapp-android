@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import cz.movapp.android.GsonDataStore
 import cz.movapp.app.data.AlphabetDatasource
+import cz.movapp.app.data.FairyTalesDatasource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 
@@ -15,6 +16,7 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "se
 class AppModule(
     val appContext: Context,
     var appScope: CoroutineScope = MainScope(),
+    val fairyTales: FairyTalesDatasource = FairyTalesDatasource(appContext),
     val alphabetDataSource: AlphabetDatasource = AlphabetDatasource(appContext),
     val dataStore: GsonDataStore = GsonDataStore(appScope, appContext.dataStore)
 )

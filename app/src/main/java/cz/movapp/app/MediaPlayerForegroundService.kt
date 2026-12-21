@@ -10,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.AssetFileDescriptor
-import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.MediaMetadata
 import android.media.MediaPlayer
@@ -230,13 +229,7 @@ class MediaPlayerForegroundService : Service()  {
 
     private fun updateNotificationSessionMetadata(slug: String, toName: String, fromName: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val bitmap = try {
-                val imageStream = applicationContext.assets.open("images/android/${slug}/${slug}.webp")
-                BitmapFactory.decodeStream(imageStream)
-            } catch (ioException: IOException) {
-                ioException.printStackTrace()
-                null
-            }
+            val bitmap = application.appModule().fairyTales.cachedCover(slug)
 
             val metadataBuilder = MediaMetadata.Builder().apply {
                 putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, toName)
@@ -263,13 +256,7 @@ class MediaPlayerForegroundService : Service()  {
         )
         mediaSession!!.setSessionActivity(pendingIntent)
 
-        val bitmap = try {
-            val imageStream = applicationContext.assets.open("images/android/${slug}/${slug}.webp")
-            BitmapFactory.decodeStream(imageStream)
-        } catch (ioException: IOException) {
-            ioException.printStackTrace()
-            null
-        }
+        val bitmap = application.appModule().fairyTales.cachedCover(slug)
 
         return Notification.Builder(this, channelId)
             .setContentTitle(toName)

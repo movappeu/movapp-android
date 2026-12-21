@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.View
 import android.view.MotionEvent
 import android.os.SystemClock
+import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -90,6 +91,8 @@ class FairyTaleJourneyTest : MainActivityTest() {
         launchMainActivity().use { controller ->
             val activity = controller.get()
             val first = activity.openStory()
+            assertNotNull(activity.findViewById<ImageView>(R.id.fairy_tale_image).drawable)
+            assertNull("Only one playback request", shadowOf(activity.application).nextStartedService)
             activity.onBackPressedDispatcher.onBackPressed()
             val list = R.id.recycler_view_children_fairy_tales
             activity.firstRow(list)
