@@ -26,6 +26,7 @@ class ChildrenMemoryGameFragment  : Fragment() {
 
     private val tmpFlipped = mutableListOf<MemoryGameCardData>()
     private val flipped = mutableListOf<MemoryGameCardData>()
+    private var previousRequestedOrientation: Int? = null
 
     private var cardClickListener: (Context, MemoryGameCardData) -> Unit =
         listener@{ context, cardData  ->
@@ -212,12 +213,14 @@ class ChildrenMemoryGameFragment  : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        previousRequestedOrientation = requireActivity().requestedOrientation
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
     override fun onPause() {
         super.onPause()
-        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        previousRequestedOrientation?.let { requireActivity().requestedOrientation = it }
+        previousRequestedOrientation = null
     }
 
     override fun onDestroyView() {

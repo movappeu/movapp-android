@@ -1,5 +1,6 @@
 package cz.movapp.app
 
+import android.content.pm.ActivityInfo
 import android.view.View
 import android.widget.GridView
 import android.widget.TextView
@@ -160,6 +161,21 @@ class ExerciseAlphabetChildrenTest : MainActivityTest() {
                 awaitUi("game") { findViewById<View>(R.id.image_volume)?.isShown == true }
                 children.setCurrentItem(0, false)
                 awaitUi("dictionary scroll restoration") { layout.findViewByPosition(target) != null }
+            }
+        }
+    }
+
+    @Test
+    fun leavingMemoryGameRestoresThePreviousRotationPolicy() {
+        launchMainActivity().use { controller ->
+            with(controller.get()) {
+                open(R.id.nav_children, R.id.recycler_view_children)
+                val pager = findViewById<ViewPager2>(R.id.pager)
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
+                pager.setCurrentItem(1, false)
+                awaitUi("portrait game") { requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+                pager.setCurrentItem(0, false)
+                awaitUi("restore rotation policy") { requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_USER }
             }
         }
     }
