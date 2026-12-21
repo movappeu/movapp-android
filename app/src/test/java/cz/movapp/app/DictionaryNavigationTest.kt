@@ -4,8 +4,10 @@ import android.os.Looper
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.ViewModelProvider
+import cz.movapp.app.data.DictionaryDatasource
 import cz.movapp.app.data.LanguagePair
 import cz.movapp.app.ui.dictionary.DictionaryViewModel
 import cz.movapp.app.ui.dictionary.DictionaryPhraseSectionDetailAdapter
@@ -24,6 +26,43 @@ import java.time.Duration
 @Config(sdk = [34])
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class DictionaryNavigationTest : MainActivityTest() {
+    @Test
+    fun slovakChildrenSectionStartsAtTopAfterFairyTales() {
+        launchMainActivity().use { controller ->
+            with(controller.get()) {
+                val pair = LanguagePair.UkToSk
+                firstRow(R.id.recycler_view_dictionary_sections)
+                val model = ViewModelProvider(this)[DictionaryViewModel::class.java]
+                ViewModelProvider(this)[MainViewModel::class.java].selectLanguage(pair)
+                awaitUi("Slovak dictionary") { model.sections.value?.langPair == pair }
+                val sections = DictionaryDatasource.load(this, pair).sections
+                fun openSection(name: String): View {
+                    val position = sections.indexOfFirst { it.main == name }
+                    assertTrue("Missing $name", position >= 0)
+                    val list = findViewById<RecyclerView>(R.id.recycler_view_dictionary_sections)
+                    list.scrollToPosition(position)
+                    awaitUi(name) { list.findViewHolderForAdapterPosition(position) != null }
+                    list.findViewHolderForAdapterPosition(position)!!.itemView.performClick()
+                    val expected = sections[position].phrases_ids
+                    awaitUi("ordered phrases in $name") {
+                        model.translations.value?.currentList?.map { it.id } == expected
+                    }
+                    val phrases = findViewById<RecyclerView>(R.id.recycler_view_dictionary_translations)
+                    val layout = phrases.layoutManager as LinearLayoutManager
+                    awaitUi("visible rows in $name") {
+                        !phrases.hasPendingAdapterUpdates() && layout.findFirstVisibleItemPosition() >= 0
+                    }
+                    assertEquals("First visible phrase in $name", 0, layout.findFirstVisibleItemPosition())
+                    return firstRow(R.id.recycler_view_dictionary_translations)
+                }
+                openSection("Rozprávky")
+                onBackPressedDispatcher.onBackPressed()
+                val first = openSection("Pre deti")
+                assertEquals("bábika", first.findViewById<TextView>(R.id.text_to).text.toString())
+            }
+        }
+    }
+
     @Test
     fun openSectionGoBackAndReopen() {
         launchMainActivity().use { controller ->
