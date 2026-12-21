@@ -226,15 +226,26 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentChildrenFairyTalePlayerBinding.inflate(inflater, container, false)
-        val root: View = binding.root
+        binding.apply {
+            fairyTaleControlsLayout.visibility = View.INVISIBLE
+            fairyTaleFlag.visibility = View.INVISIBLE
+            topPlayerBar.navigationIcon = AppCompatResources
+                .getDrawable(requireContext(), R.drawable.ic_baseline_arrow_back_24)
 
-        var slug = ""
-        if (arguments != null) {
-            slug = requireArguments().get("slug").toString()
+            topPlayerBar.setNavigationOnClickListener {
+                findNavController().navigateUp()
+            }
+            topPlayerBar.title = requireContext().resources.getString(R.string.fairy_tales)
         }
+        val slug = requireNotNull(requireArguments().getString("slug"))
+        childrenFairyTalesViewModel.story(slug).observe(viewLifecycleOwner, ::bindStory)
+        return binding.root
+    }
 
-        val metaFairyTale = childrenFairyTalesViewModel.getMetaFairyTale(slug)
-        val fairyTale = childrenFairyTalesViewModel.getFairyTale(slug)
+    private fun bindStory(story: ChildrenFairyTalesViewModel.Story) {
+        val metaFairyTale = story.metadata
+        val slug = metaFairyTale.slug
+        val fairyTale = story.timeline
         var emphasizedColumn = -1;
         val recyclerViewTo =  binding.recyclerViewChildrenFairyTaleColumnsTo
         val recyclerViewFrom =  binding.recyclerViewChildrenFairyTaleColumnsFrom
@@ -331,55 +342,51 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
             IntentFilter("MediaPlayerTime")
         )
 
-        childrenFairyTalesViewModel.fairyTales.observe(viewLifecycleOwner) {
-            it.langPair = mainSharedViewModel.selectedLanguage.value!!
+        val columnCallback = object: (Int) -> Unit {
+            override fun invoke(column: Int) {
+                val seekTo = (fairyTale.timestampAt(column, getMediaLang()) * 1000).toInt()
+                sendMediaPlayerOnlyChangeLang(
+                    "stories/${slug}/${getMediaLang().langCode}.mp3",
+                    toName,
+                    fromName,
+                    seekTo
+                )
+                binding.fairyTalePlayerSeekbar.progress = seekTo
+            }
+        }
 
-            val columnCallback = object: (Int) -> Unit {
-                override fun invoke(column: Int) {
-                    val seekTo = (fairyTale.timestampAt(column, getMediaLang()) * 1000).toInt()
-                    sendMediaPlayerOnlyChangeLang(
-                        "stories/${slug}/${getMediaLang().langCode}.mp3",
-                        toName,
-                        fromName,
-                        seekTo
-                    )
-                    binding.fairyTalePlayerSeekbar.progress = seekTo
+        val emphasizer = object: (Int) -> EmphasizerEvaluation {
+            override fun invoke(pos: Int): EmphasizerEvaluation {
+                val playerPos = currentTime.get() / 1000F
+
+                val fairyTalePosition = fairyTale.positionAt(playerPos, getMediaLang())
+
+                if (pos < fairyTalePosition) {
+                    return EmphasizerEvaluation.LOWER
                 }
-            }
 
-            val emphasizer = object: (Int) -> EmphasizerEvaluation {
-                override fun invoke(pos: Int): EmphasizerEvaluation {
-                    val playerPos = currentTime.get() / 1000F
-
-                    val fairyTalePosition = fairyTale.positionAt(playerPos, getMediaLang())
-
-                    if (pos < fairyTalePosition) {
-                        return EmphasizerEvaluation.LOWER
-                    }
-
-                    if (pos == fairyTalePosition) {
-                        return EmphasizerEvaluation.EQUAL
-                    }
-
-                    return EmphasizerEvaluation.GREATER
+                if (pos == fairyTalePosition) {
+                    return EmphasizerEvaluation.EQUAL
                 }
+
+                return EmphasizerEvaluation.GREATER
             }
+        }
 
-            recyclerViewTo.adapter = childrenFairyTalesViewModel.getFairyTaleAdapter(slug, true)
-            recyclerViewTo.setHasFixedSize(true)
+        recyclerViewTo.adapter = ChildrenFairyTalePlayerAdapter(fairyTale, true)
+        recyclerViewTo.setHasFixedSize(true)
 
-            (recyclerViewTo.adapter as ChildrenFairyTalePlayerAdapter).apply {
-                setEmphasizer(emphasizer)
-                setColumnCallback(columnCallback)
-            }
+        (recyclerViewTo.adapter as ChildrenFairyTalePlayerAdapter).apply {
+            setEmphasizer(emphasizer)
+            setColumnCallback(columnCallback)
+        }
 
-            recyclerViewFrom.adapter = childrenFairyTalesViewModel.getFairyTaleAdapter(slug, false)
-            recyclerViewFrom.setHasFixedSize(true)
+        recyclerViewFrom.adapter = ChildrenFairyTalePlayerAdapter(fairyTale, false)
+        recyclerViewFrom.setHasFixedSize(true)
 
-            (recyclerViewFrom.adapter as ChildrenFairyTalePlayerAdapter).apply {
-                setEmphasizer(emphasizer)
-                setColumnCallback(columnCallback)
-            }
+        (recyclerViewFrom.adapter as ChildrenFairyTalePlayerAdapter).apply {
+            setEmphasizer(emphasizer)
+            setColumnCallback(columnCallback)
         }
 
         mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner) {
@@ -399,17 +406,9 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
         }
 
         binding.apply {
-            topPlayerBar.navigationIcon = AppCompatResources
-                .getDrawable(requireContext(), R.drawable.ic_baseline_arrow_back_24)
-
-            topPlayerBar.setNavigationOnClickListener {
-                findNavController().navigateUp()
-            }
-            topPlayerBar.title = requireContext().resources.getString(R.string.fairy_tales)
-
-            fairyTaleImage.setImageDrawable(
-                childrenFairyTalesViewModel.getFairyTaleDrawable(metaFairyTale.slug)
-            )
+            fairyTaleControlsLayout.visibility = View.VISIBLE
+            fairyTaleFlag.visibility = View.VISIBLE
+            fairyTaleImage.setImageBitmap(story.cover)
 
             fairyTalePlayerNameFrom.text = metaFairyTale.title.getValue(
                 mainSharedViewModel.selectedLanguage.value!!.to.langCode
@@ -553,13 +552,6 @@ class ChildrenFairyTalePlayerFragment : Fragment() {
                 recyclerViewFrom.scrollToPosition(emphasizedColumn)
             }
         }
-
-        startMediaPlayerService(
-            slug,
-            "stories/${slug}/${getMediaLang().langCode}.mp3"
-        )
-
-        return root
     }
 
     override fun onDestroyView() {

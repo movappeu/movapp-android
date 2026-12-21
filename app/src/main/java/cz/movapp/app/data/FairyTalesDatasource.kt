@@ -1,7 +1,10 @@
 package cz.movapp.app.data
 
 import android.content.Context
-import android.graphics.drawable.Drawable
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.annotation.WorkerThread
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import java.io.IOException
@@ -64,79 +67,38 @@ data class FairyTale(
 }
 
 class FairyTalesDatasource(private val context: Context) {
-    private var cache: List<Pair<MetaFairyTale, FairyTale>>? = null
-    private var cacheDrawables: Map<String,Drawable>? = null
-
-    init {
-        if (cache == null) {
-            val res = mutableListOf<Pair<MetaFairyTale, FairyTale>>()
-            val resDrawables = mutableMapOf<String,Drawable>()
-
-            var jsonString: String = ""
-
-            try {
-                jsonString = context.assets.open("stories/metadata.json").bufferedReader()
-                    .use { it.readText() }
-            } catch (ioException: IOException) {
-                ioException.printStackTrace()
-            }
-
-            val metaData = Gson().fromJson<MetaFairyTales>(jsonString, MetaFairyTales::class.java)
-
-            for (metaFairyTale in metaData.stories!!) {
-                try {
-                    jsonString = context.assets.open("stories/${metaFairyTale.slug}/metadata.json")
-                        .bufferedReader().use { it.readText() }
-                } catch (ioException: IOException) {
-                    ioException.printStackTrace()
-                }
-
-                val fairyTale = Gson().fromJson<FairyTale>(jsonString, FairyTale::class.java)
-
-                res.add(Pair(metaFairyTale, fairyTale))
-
-
-
-
-                try {
-                    val imageStream = context!!.assets.open("images/android/${metaFairyTale.slug}/${metaFairyTale.slug}.webp")
-                    resDrawables[metaFairyTale.slug] = Drawable.createFromStream(imageStream, null)!!
-                } catch (ioException: IOException) {
-                    ioException.printStackTrace()
-                }
-
-            }
-
-            cache = res
-            cacheDrawables = resDrawables
+    private val gson = Gson()
+    private val stories by lazy {
+        context.assets.open("stories/metadata.json").bufferedReader().use {
+            gson.fromJson(it, MetaFairyTales::class.java).stories.orEmpty()
         }
     }
-
-    fun loadFairyTales(): List<Pair<MetaFairyTale, FairyTale>> {
-        return cache!!
+    private val covers = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 
-    fun getMetaFairyTale(slug: String): MetaFairyTale? {
-        for (i in cache!!) {
-            if (i.first.slug == slug) {
-                return i.first
-            }
-        }
+    @WorkerThread
+    fun loadFairyTales() = stories
 
-        return null
-    }
-
+    @WorkerThread
     fun getFairyTale(slug: String): FairyTale? {
-        for (i in cache!!) {
-            if (i.first.slug == slug) {
-                return i.second
-            }
+        if (stories.none { it.slug == slug }) return null
+        return context.assets.open("stories/$slug/metadata.json").bufferedReader().use {
+            gson.fromJson(it, FairyTale::class.java)
         }
-
-        return null
     }
 
-    fun getFairyTaleDrawables(): Map<String,Drawable> {
-        return cacheDrawables!!
+    fun cachedCover(slug: String): Bitmap? = covers.get(slug)
+
+    @WorkerThread
+    fun loadCover(slug: String): Bitmap? {
+        cachedCover(slug)?.let { return it }
+        return try {
+            context.assets.open("images/android/$slug/$slug.webp").use {
+                BitmapFactory.decodeStream(it)?.also { bitmap -> covers.put(slug, bitmap) }
+            }
+        } catch (_: IOException) {
+            null
+        }
     }
 }

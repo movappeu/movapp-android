@@ -3,6 +3,7 @@ package cz.movapp.app
 import android.app.Application
 import android.content.Context
 import android.os.StrictMode
+import cz.movapp.android.MutedVolumeNotice
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import timber.log.Timber
@@ -14,6 +15,7 @@ fun Application.appModule() = (this as App).appModule
 class App : Application() {
 
     lateinit var appModule: AppModule
+    internal val mutedVolumeNotice = MutedVolumeNotice()
 
     companion object {
         lateinit var ctx: Context

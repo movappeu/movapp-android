@@ -3,9 +3,9 @@ package cz.movapp.app
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Rect
-import android.os.SystemClock
 import android.view.View
 import android.widget.GridView
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.descendants
 import androidx.datastore.preferences.core.edit
@@ -38,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 abstract class PageScreenshots {
@@ -91,10 +92,11 @@ abstract class PageScreenshots {
     private fun <A : Activity> ActivityScenario<A>.shot(
         name: String, id: Int, ready: (View) -> Boolean = { true }
     ) {
-        val deadline = SystemClock.elapsedRealtime() + 60000
+        // Robolectric advances virtual time while asset loading runs on real worker threads.
+        val start = System.nanoTime()
         var root: View? = null
         val region = Rect()
-        while (root == null && SystemClock.elapsedRealtime() < deadline) {
+        while (root == null && System.nanoTime() - start < TimeUnit.SECONDS.toNanos(60)) {
             onActivity { activity ->
                 val view = activity.visible(id) ?: return@onActivity
                 if (view is RecyclerView && (view.childCount == 0 || view.isAnimating)) return@onActivity
@@ -192,7 +194,6 @@ abstract class PageScreenshots {
             screen.shot("11-setup", R.id.recycler_view_exercise)
             screen.onActivity {
                 it.findViewById<RecyclerView>(R.id.recycler_view_exercise).getChildAt(0).performClick()
-                it.findViewById<View>(R.id.length_1).performClick()
                 it.findViewById<View>(R.id.start).performClick()
             }
             for ((type, name) in listOf(ExerciseType.TEXT_IDENTIFICATION to "12-text",
@@ -205,14 +206,26 @@ abstract class PageScreenshots {
                     it.rootView.findViewById<View>(R.id.word)?.isShown == true &&
                         it.findViewById<View>(control) != null
                 }
+                if (type == ExerciseType.TEXT_IDENTIFICATION) {
+                    screen.onActivity { activity ->
+                        val answers = activity.findViewById<RecyclerView>(R.id.recycler_view_exercise)
+                        for (row in answers.descendants.filterIsInstance<TextView>()) {
+                            if (row.id != R.id.text_exercise_name) continue
+                            assertEquals(row.text.length, row.layout.getLineEnd(row.lineCount - 1))
+                        }
+                    }
+                }
             }
             screen.onActivity {
                 it.assertFullyVisible(R.id.home)
                 val model = ViewModelProvider(it)[ExerciseViewModel::class.java]
-                val question = (model.exerciseState.value as ExerciseState.Exercise).question
-                val phrase = question.phrases[question.phraseCorrectIndex]
-                model.onAnswerSelected(TextExercisePlayItem(phrase.id, phrase.main_translation))
-                it.findViewById<View>(R.id.next).performClick()
+                repeat(10) { index ->
+                    assertEquals("${index + 1}/10", it.findViewById<TextView>(R.id.counter).text.toString())
+                    val question = (model.exerciseState.value as ExerciseState.Exercise).question
+                    val phrase = question.phrases[question.phraseCorrectIndex]
+                    model.onAnswerSelected(TextExercisePlayItem(phrase.id, phrase.main_translation))
+                    it.findViewById<View>(R.id.next).performClick()
+                }
             }
             screen.shot("14-finish", R.id.restart)
             screen.onActivity {
@@ -249,7 +262,12 @@ abstract class PageScreenshots {
             screen.onActivity { it.findViewById<ViewPager2>(R.id.pager).setCurrentItem(1, false) }
             screen.shot("18-memory", R.id.grid_view_memory_game) { (it as GridView).childCount > 0 }
             screen.onActivity { it.findViewById<ViewPager2>(R.id.pager).setCurrentItem(2, false) }
-            screen.shot("19-stories", R.id.recycler_view_children_fairy_tales)
+            screen.shot("19-stories", R.id.recycler_view_children_fairy_tales) { list ->
+                list as RecyclerView
+                (0 until list.childCount).all { index ->
+                    list.getChildAt(index).findViewById<ImageView>(R.id.fairy_tale_image).drawable != null
+                }
+            }
             screen.onActivity {
                 it.findViewById<RecyclerView>(R.id.recycler_view_children_fairy_tales).getChildAt(0).performClick()
             }

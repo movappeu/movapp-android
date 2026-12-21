@@ -54,14 +54,114 @@ It signs only current PRs from this repository to `main`. It never runs code fro
 A separate job updates the PR description between the hidden APK markers.
 Fork PRs keep a link to the original Test artifact.
 
+## Bump the Android version
+
+In GitHub Actions, select **Bump Android version** and **Run workflow**.
+Select `main` and choose the increment.
+
+- `patch` changes 1.7.7 to 1.7.8.
+- `minor` changes 1.7.7 to 1.8.0.
+
+The workflow commits only `versionName` in `app/build.gradle` directly to `main`.
+Gradle still derives `versionCode` from the commit count.
+The workflow starts Test and Deploy in parallel. Deploy runs the device tests before
+it uploads the app to Google Play internal testing.
+
+If another push blocks the commit, start a new run from the latest `main`.
+If the commit succeeded but a workflow failed to start, run that workflow manually
+on `main` to avoid another version increment.
+
 ## Release checks
 
-Each push to `main` starts the Deploy workflow in parallel with Test.
+Pull requests to `main` and manual Test runs also run Release device tests.
+Make the `release_device / smoke` check required in the branch rules for `main` to block failed merges.
+Test runs on every push to `main`. Deploy starts automatically only when the push changes
+app sources, resources, assets, release rules, or Gradle build files listed in `release.yml`.
+Changes limited to tests, documentation, or CI workflows skip automatic deployment.
+To retry an upload without changing the app, run Deploy manually on `main`.
+Deploy runs the same device tests before the signing and upload job can start.
+A manual Deploy run must pass the same tests.
 Each new deployment cancels the previous run. Cancellation cannot undo a completed upload.
 The Deploy workflow uses the `google-play` environment. Allow only the `main` branch in its deployment rules.
 Store the Base64 files in `ANDROID_KEYSTORE_FILE` and `PLAY_CONFIG_JSON`.
 Store the signing values in `KEYSTORE_KEY_ALIAS`, `KEYSTORE_STORE_PASSWORD`, and `KEYSTORE_KEY_PASSWORD`.
 Keep these five secrets only in the environment.
+
+# Headless development with agents
+
+Use a dedicated Android 15 emulator (API 35). The build uses SDK Platform 36.
+You can run these commands from the repository root without Android Studio.
+
+## Dependencies
+
+- Install GNU Make, Bash, GNU coreutils (including `timeout`), grep, Git and JDK 21.
+  Use the Gradle wrapper in this repository.
+- Install Android SDK Platform 36, Build Tools 35.0.0 and Platform Tools.
+  Set `ANDROID_HOME` to the SDK directory. Make defaults to `$HOME/Android/Sdk`.
+  On Linux ARM64, the x86-64 SDK binaries need translation support.
+  The shared guest uses QEMU with binfmt_misc.
+- The shared ARM64 Linux guest has `movapp-emulator` in `~/.local/bin`.
+  This local launcher needs a systemd user session, unzip, native ARM64 ADB,
+  the ARM64 emulator and the API 35 default ARM64 image in `~/.cache/movapp-android`.
+  Keep this directory separate from the build SDK.
+
+## Shared Linux guest
+
+```sh
+make emulator-status
+make emulator-start
+make release-apks
+```
+
+An inactive status means the service is stopped. The start target reuses an active
+emulator or starts `Movapp35` on `emulator-5578`. It waits up to 20 minutes for boot
+and checks the API level. Use `movapp-emulator adb shell getprop sys.boot_completed`
+to check for `1`. Read startup logs with `journalctl --user -u movapp-clock`.
+Leave the shared emulator running between sessions. Use `make emulator-stop`
+only when no session needs it.
+
+The launcher uses QEMU software emulation directly on nested Linux guests.
+During boot it temporarily restarts ADB as root. It restricts reads of
+`/proc/pagetypeinfo` to prevent a kernel panic and sets `ro.hw_timeout_multiplier`
+to `10` to allow slow framework startup. It restores normal ADB access.
+Check timing failures on a device with standard Android timeouts.
+
+## Run the release tests
+
+Run `make release-smoke` on the shared guest. This builds and installs both APKs.
+**Each test clears Movapp data on the selected emulator.** Use the device exclusively
+during the run. The target checks for all three tests and saves the output in
+`app/build/release-smoke/results.txt`.
+
+On other machines, install the Android Emulator and an API 35 image for your host.
+Start a dedicated virtual device with `emulator -avd NAME -no-window -no-audio`.
+Find its serial with `"$ANDROID_HOME/platform-tools/adb" devices`.
+Pass that serial to Make to use SDK ADB directly without the shared launcher.
+
+```sh
+make emulator-status SERIAL=emulator-5554
+make release-smoke SERIAL=emulator-5554
+```
+
+# Release device tests
+
+Use a dedicated Android 15 emulator. Disconnect other devices before running the Gradle task.
+The tests clear all Movapp data on the emulator before each journey.
+
+```sh
+./gradlew -PtestReleaseApk :releaseSmoke:connectedReleaseAndroidTest
+```
+
+The `releaseSmoke` module runs AndroidX UI Automator in a separate test APK.
+The app uses the release build with R8 and resource shrinking. A local debug key signs it.
+Do not use the test flag for Play uploads.
+Each test starts at onboarding and selects Czech.
+The discovery test opens a dictionary section and starts an exercise.
+It checks for answers, opens the alphabet, children’s vocabulary and settings, then returns to the dictionary.
+The memory test taps two cards and starts a new game.
+The story test opens the first story, checks that playback time advances, pauses and returns to the list.
+On failure, download the `release-smoke` artifact from Actions. It includes the test output,
+a screenshot, device logs and the R8 mapping when available.
 
 # Screenshot tests
 

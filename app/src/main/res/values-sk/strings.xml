@@ -74,4 +74,6 @@
     <string name="exercise_topic_health">Zdravie</string>
     <string name="exercise_topic_work">Práca</string>
     <string name="exercise_topic_other">Ostatné</string>
+    <string name="exercise_setup_error_more_topics">Vyberte viac tém, aby bolo dosť možností odpovede</string>
+    <string name="media_volume_muted">Zvuk médií je stlmený. Zvýšte hlasitosť médií.</string>
 </resources>

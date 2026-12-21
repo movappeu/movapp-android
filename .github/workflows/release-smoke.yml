@@ -1,0 +1,96 @@
+name: Release device tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build minified release and UI Automator APKs
+        run: ./gradlew -PtestReleaseApk :app:assembleRelease :releaseSmoke:assembleRelease
+
+      - name: Install Android 15 emulator
+        timeout-minutes: 8
+        run: |
+          sudo chown "$USER" /dev/kvm
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if ! "$sdkmanager" "platform-tools" "emulator" "$image"; then
+            echo "::warning::Android SDK installation failed. Retrying once."
+            sleep 10
+            "$sdkmanager" "platform-tools" "emulator" "$image"
+          fi
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name movapp --package "$image" --device pixel_2 --path "$RUNNER_TEMP/movapp.avd"
+          # Some command-line tools write the AVD index outside the emulator search path.
+          printf 'path=%s/movapp.avd\ntarget=android-35\n' "$RUNNER_TEMP" > "$ANDROID_AVD_HOME/movapp.ini"
+          sed -i '/^disk\.dataPartition\.size/d' "$RUNNER_TEMP/movapp.avd/config.ini"
+          echo "disk.dataPartition.size=3G" >> "$RUNNER_TEMP/movapp.avd/config.ini"
+
+      - name: Boot emulator and install release APK
+        timeout-minutes: 8
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx movapp
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd movapp -no-window -no-snapshot -no-boot-anim \
+            -gpu swiftshader_indirect -no-audio > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          until adb get-state 2>/dev/null | grep -qx device; do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              log="$RUNNER_TEMP/emulator.log"
+              tail -50 "$log"
+              reason=$(grep -im1 -E 'ERROR|PANIC|FATAL|unknown option|not enough space' "$log" || true)
+              echo "::error::Android emulator exited before ADB connected. ${reason:-See emulator.log}"
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "ADB connected. Waiting for Android to finish booting."
+          adb shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
+          adb shell input keyevent 82
+          adb install app/build/outputs/apk/release/app-release.apk
+          adb install -t releaseSmoke/build/outputs/apk/release/releaseSmoke-release.apk
+
+      - name: Test feature discovery, the memory game and story player with AndroidX UI Automator
+        run: |
+          set -o pipefail
+          mkdir -p app/build/release-smoke
+          results=app/build/release-smoke/results.txt
+          adb shell am instrument -w cz.movapp.smoke/androidx.test.runner.AndroidJUnitRunner | tee "$results"
+          # adb can return zero when an instrumentation assertion fails.
+          grep -q '^OK (3 tests)' "$results"
+
+      - name: Collect failure details
+        if: failure()
+        run: |
+          mkdir -p app/build/release-smoke
+          cp "$RUNNER_TEMP/emulator.log" app/build/release-smoke/ || true
+          timeout 20 adb exec-out screencap -p > app/build/release-smoke/screen.png || true
+          timeout 20 adb logcat -d > app/build/release-smoke/logcat.txt || true
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: release-smoke
+          path: |
+            app/build/release-smoke/
+            app/build/outputs/mapping/release/mapping.txt
+          retention-days: 7

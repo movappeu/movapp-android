@@ -10,6 +10,11 @@ import cz.movapp.app.appModule
 import cz.movapp.app.data.ChildrenDatasource
 import cz.movapp.app.data.LanguagePair
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -27,11 +32,10 @@ class ChildrenMemoryGameViewModel(application: Application) : AndroidViewModel(a
 
     lateinit var discovered: List<MutableList<Boolean>>
 
-    private val _memoryGameAdapter = MutableLiveData<ChildrenMemoryGameAdapter>().apply {
-        value = randomizedAdapter(LanguagePair.getDefault())
-    }
-
-    val memoryGameAdapter: MutableLiveData<ChildrenMemoryGameAdapter> = _memoryGameAdapter
+    private val source = ChildrenDatasource()
+    private val sourceLock = Mutex()
+    private var loading: Job? = null
+    val memoryGameAdapter = MutableLiveData<ChildrenMemoryGameAdapter>()
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -45,53 +49,34 @@ class ChildrenMemoryGameViewModel(application: Application) : AndroidViewModel(a
         }
     }
 
-    private fun randomizedAdapter(lanPair: LanguagePair) : ChildrenMemoryGameAdapter {
-        val randomized = mutableListOf<ChildrenDictionaryData>()
-        val used = mutableListOf<Int>()
-        val cardList = mutableListOf<MemoryGameGridViewData>()
-        val data = ChildrenDatasource().loadChildren(context, lanPair)
-
-        val shuffled = data.shuffled()
-        for (i in 0 until (2 * edgeSize)) {
-            randomized.add(shuffled[i])
-            used.add(2)
-        }
-
-        for (y in 0 until edgeSize) {
-            for (x in 0 until edgeSize) {
-                var image: Drawable? = null
-
-                var rndCard = (0 until (2 * edgeSize)).shuffled()[0]
-                while ( used[rndCard] == 0) {
-                    rndCard = (0 until (2 * edgeSize)).shuffled()[0]
-                }
-
-                used[rndCard] -= 1
-
-                image = try {
-                    val imageStream = context.assets.open(randomized[rndCard].image_path)
-                    Drawable.createFromStream(imageStream, null)
-                } catch (ioException: IOException) {
-                    ioException.printStackTrace()
-                    null
-                }
-
-                val mainSound = used[rndCard] == 0
-
-                cardList.add(MemoryGameGridViewData(x, y, randomized[rndCard], mainSound, image))
+    private suspend fun loadCards(language: LanguagePair): MutableList<MemoryGameGridViewData> {
+        val words = sourceLock.withLock { source.loadChildren(context, language) }
+        val cards = mutableListOf<MemoryGameGridViewData>()
+        for (word in words.shuffled().take(edgeSize * edgeSize / 2)) {
+            currentCoroutineContext().ensureActive()
+            val image = try {
+                context.assets.open(word.image_path).use { Drawable.createFromStream(it, null) }
+            } catch (_: IOException) {
+                null
+            }
+            // Each ImageView needs its own drawable, but the pair can share bitmap data.
+            for (mainSound in listOf(true, false)) {
+                val index = cards.size
+                val drawable = if (mainSound) image else image?.constantState?.newDrawable(context.resources)
+                cards.add(MemoryGameGridViewData(index % edgeSize, index / edgeSize, word, mainSound, drawable))
             }
         }
-
-        cardList.shuffle()
-
-        return ChildrenMemoryGameAdapter(cardList)
+        cards.shuffle()
+        return cards
     }
 
     fun createNewGame(lanPair: LanguagePair) {
-        discovered = List<MutableList<Boolean>>(edgeSize){
-            kotlin.collections.MutableList<kotlin.Boolean>(edgeSize) { false }
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            val cards = withContext(Dispatchers.IO) { loadCards(lanPair) }
+            discovered = List(edgeSize) { MutableList(edgeSize) { false } }
+            memoryGameAdapter.value = ChildrenMemoryGameAdapter(cards)
         }
-        _memoryGameAdapter.value = randomizedAdapter(lanPair)
     }
 
     fun toggleVolume() {

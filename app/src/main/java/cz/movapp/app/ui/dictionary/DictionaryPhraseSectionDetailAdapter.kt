@@ -151,8 +151,9 @@ open class DictionaryPhraseSectionDetailAdapter(
     }
 
     fun selectTranslations(translationsIds: List<String>) {
-        submitList(
-            wholeDataset.filter { translationsIds.contains(it.id) }.sortedBy { translationsIds.indexOf(it.id) }
-        )
+        // A shared adapter can still display the previous section while ListAdapter
+        // calculates the next section's diff. Clear it synchronously on selection.
+        submitList(null)
+        submitList(wholeDataset.filter { it.id in translationsIds }.sortedBy { translationsIds.indexOf(it.id) })
     }
 }
