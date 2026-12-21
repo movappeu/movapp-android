@@ -26,3 +26,8 @@
     @com.google.gson.annotations.SerializedName <fields>;
   }
 -keep,allowobfuscation @interface com.google.gson.annotations.SerializedName
+
+# Fail the release build if Gson needs a generic signature from an anonymous TypeToken.
+-checkdiscard class com.google.gson.reflect.TypeToken {
+    <init>();
+}

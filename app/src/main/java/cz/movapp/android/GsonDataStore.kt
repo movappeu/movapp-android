@@ -65,7 +65,7 @@ class GsonDataStore(val appScope: CoroutineScope, dataStore: DataStore<Preferenc
 
     /**
      * @param type needs type info in runtime.
-     * example for Map<Boolean, Int> = "object : TypeToken<Map<Boolean, Int>>() {}.type"
+     * Use TypeToken.getParameterized for generic types. R8 can remove generic signatures.
      *
      * !! Add @Keep annotation fro serialized classes.
      *
