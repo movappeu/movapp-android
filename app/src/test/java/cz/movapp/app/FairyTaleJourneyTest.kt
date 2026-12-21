@@ -51,19 +51,40 @@ class FairyTaleJourneyTest : MainActivityTest() {
         launchMainActivity().use { controller ->
             val activity = controller.get()
             val story = activity.openStory()
-            val tabs = activity.binding.bottomNavigation
-            tabs.selectedItemId = R.id.nav_dictionary
-            awaitUi("dictionary") {
-                activity.findViewById<View>(R.id.fairy_tale_player_name_from) == null
-            }
-            assertEquals(R.id.nav_dictionary, tabs.selectedItemId)
-            tabs.selectedItemId = R.id.nav_children
-            awaitUi("restored story") {
-                activity.findViewById<TextView>(R.id.fairy_tale_player_name_from)?.text?.toString() ==
-                    story.getStringExtra("toName")
-            }
-            assertEquals(R.id.nav_children, tabs.selectedItemId)
+            activity.checkStoryRestoredAfterVisit(story, R.id.nav_dictionary, R.id.recycler_view_dictionary_sections)
         }
+    }
+
+    @Test
+    fun returningFromSettingsSelectsKidsAndRestoresPlayingStory() {
+        launchMainActivity().use { controller ->
+            val activity = controller.get()
+            val story = activity.openStory()
+            val service = Robolectric.buildService(MediaPlayerForegroundService::class.java, story).create()
+            try {
+                service.startCommand(0, 1)
+                advance()
+                activity.findViewById<View>(R.id.fairy_tale_play_button).performClick()
+                advance(1200)
+                assertTrue(activity.findViewById<SeekBar>(R.id.fairy_tale_player_seekbar).progress > 0)
+                activity.checkStoryRestoredAfterVisit(story, R.id.nav_about, R.id.settings_native_language)
+            } finally {
+                service.destroy()
+            }
+        }
+    }
+
+    private fun MainActivity.checkStoryRestoredAfterVisit(story: Intent, tab: Int, content: Int) {
+        val tabs = binding.bottomNavigation
+        tabs.selectedItemId = tab
+        awaitUi("destination visible") { findViewById<View>(content)?.isShown == true }
+        assertEquals(tab, tabs.selectedItemId)
+        tabs.selectedItemId = R.id.nav_children
+        awaitUi("restored story") {
+            findViewById<TextView>(R.id.fairy_tale_player_name_from)?.text?.toString() ==
+                story.getStringExtra("toName")
+        }
+        assertEquals(R.id.nav_children, tabs.selectedItemId)
     }
 
     @Test
