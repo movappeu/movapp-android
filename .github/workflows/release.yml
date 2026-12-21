@@ -3,6 +3,17 @@ name: Deploy
 on:
   push:
     branches: [main]
+    paths:
+      - 'app/src/main/**'
+      - 'app/src/release/**'
+      - 'app/build.gradle'
+      - 'app/proguard-rules.pro'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'Utils.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'gradlew'
   workflow_dispatch:
 
 permissions:

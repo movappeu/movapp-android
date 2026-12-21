@@ -58,7 +58,10 @@ Fork PRs keep a link to the original Test artifact.
 
 Pull requests to `main` and manual Test runs also run Release device tests.
 Make the `release_device / smoke` check required in the branch rules for `main` to block failed merges.
-Each push to `main` starts the Deploy workflow in parallel with Test.
+Test runs on every push to `main`. Deploy starts automatically only when the push changes
+app sources, resources, assets, release rules, or Gradle build files listed in `release.yml`.
+Changes limited to tests, documentation, or CI workflows skip automatic deployment.
+To retry an upload without changing the app, run Deploy manually on `main`.
 Deploy runs the same device tests before the signing and upload job can start.
 A manual Deploy run must pass the same tests.
 Each new deployment cancels the previous run. Cancellation cannot undo a completed upload.
