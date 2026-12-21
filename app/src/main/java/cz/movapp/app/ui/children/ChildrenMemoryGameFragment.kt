@@ -40,6 +40,7 @@ class ChildrenMemoryGameFragment  : Fragment() {
             }
 
             if (memoryGameViewModel.discovered[cardData.data.coordinateX][cardData.data.coordinateY]) {
+                if (checkGameFinished()) playCardSound(context, cardData)
                 return@listener
             }
 
@@ -55,14 +56,7 @@ class ChildrenMemoryGameFragment  : Fragment() {
 
             flipCard(context, cardData)
 
-            playGameSound(
-                context,
-                if (cardData.data.mainSound) {
-                    cardData.data.item.main_sound_local
-                } else {
-                    cardData.data.item.source_sound_local
-                }
-            )
+            playCardSound(context, cardData)
 
             if (tmpFlipped.size == 2) {
                 if (checkSameCards(tmpFlipped[0], tmpFlipped[1])) {
@@ -197,6 +191,11 @@ class ChildrenMemoryGameFragment  : Fragment() {
             val adapter = (binding.gridViewMemoryGame.adapter as ChildrenMemoryGameAdapter)
             adapter.setHandlers(null, null)
         }
+    }
+
+    private fun playCardSound(context: Context, card: MemoryGameCardData) {
+        val item = card.data.item
+        playGameSound(context, if (card.data.mainSound) item.main_sound_local else item.source_sound_local)
     }
 
     private fun playGameSound(

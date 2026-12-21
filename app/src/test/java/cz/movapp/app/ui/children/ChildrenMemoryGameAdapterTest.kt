@@ -2,6 +2,7 @@ package cz.movapp.app.ui.children
 
 import android.widget.GridView
 import cz.movapp.app.awaitUi
+import cz.movapp.app.setLaunchPreferences
 import cz.movapp.app.data.LanguagePair
 import org.junit.Assert.*
 import org.junit.Test
@@ -17,6 +18,8 @@ import org.robolectric.annotation.ConscryptMode
 class ChildrenMemoryGameAdapterTest {
     @Test
     fun newGameClearsDiscoveredCardsAndPairsBothLanguages() {
+        // Other game journeys persist the mute preference. Start from the default.
+        setLaunchPreferences(true)
         val app = RuntimeEnvironment.getApplication()
         val model = ChildrenMemoryGameViewModel(app)
         model.createNewGame(LanguagePair.CsToUk)
