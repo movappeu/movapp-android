@@ -55,15 +55,6 @@ class ChildrenFairyTalesAdapter(
             fairyTaleNameFrom.text = item.title.getValue(langPair.to.langCode)
             fairyTaleNameTo.text = item.title.getValue(langPair.from.langCode)
             fairyTaleTime.text = "${item.duration} ${context.resources.getString(R.string.fairy_tales_minutes)}"
-
-            fairyTaleOrigin.setImageResource(
-                when(item.origin) {
-                    "UA" -> R.drawable.ua
-                    "CZ" -> R.drawable.cz
-                    "SK" -> R.drawable.sk
-                    else -> R.drawable.ua
-                }
-            )
         }
 
         holder.itemView.setOnClickListener{
