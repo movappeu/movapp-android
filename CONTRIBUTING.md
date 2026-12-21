@@ -67,6 +67,62 @@ Store the Base64 files in `ANDROID_KEYSTORE_FILE` and `PLAY_CONFIG_JSON`.
 Store the signing values in `KEYSTORE_KEY_ALIAS`, `KEYSTORE_STORE_PASSWORD`, and `KEYSTORE_KEY_PASSWORD`.
 Keep these five secrets only in the environment.
 
+# Headless development with agents
+
+Use a dedicated Android 15 emulator (API 35). The build uses SDK Platform 36.
+You can run these commands from the repository root without Android Studio.
+
+## Dependencies
+
+- Install GNU Make, Bash, GNU coreutils (including `timeout`), grep, Git and JDK 21.
+  Use the Gradle wrapper in this repository.
+- Install Android SDK Platform 36, Build Tools 35.0.0 and Platform Tools.
+  Set `ANDROID_HOME` to the SDK directory. Make defaults to `$HOME/Android/Sdk`.
+  On Linux ARM64, the x86-64 SDK binaries need translation support.
+  The shared guest uses QEMU with binfmt_misc.
+- The shared ARM64 Linux guest has `movapp-emulator` in `~/.local/bin`.
+  This local launcher needs a systemd user session, unzip, native ARM64 ADB,
+  the ARM64 emulator and the API 35 default ARM64 image in `~/.cache/movapp-android`.
+  Keep this directory separate from the build SDK.
+
+## Shared Linux guest
+
+```sh
+make emulator-status
+make emulator-start
+make release-apks
+```
+
+An inactive status means the service is stopped. The start target reuses an active
+emulator or starts `Movapp35` on `emulator-5578`. It waits up to 20 minutes for boot
+and checks the API level. Use `movapp-emulator adb shell getprop sys.boot_completed`
+to check for `1`. Read startup logs with `journalctl --user -u movapp-clock`.
+Leave the shared emulator running between sessions. Use `make emulator-stop`
+only when no session needs it.
+
+The launcher uses QEMU software emulation directly on nested Linux guests.
+During boot it temporarily restarts ADB as root. It restricts reads of
+`/proc/pagetypeinfo` to prevent a kernel panic and sets `ro.hw_timeout_multiplier`
+to `10` to allow slow framework startup. It restores normal ADB access.
+Check timing failures on a device with standard Android timeouts.
+
+## Run the release tests
+
+Run `make release-smoke` on the shared guest. This builds and installs both APKs.
+**Each test clears Movapp data on the selected emulator.** Use the device exclusively
+during the run. The target checks for all three tests and saves the output in
+`app/build/release-smoke/results.txt`.
+
+On other machines, install the Android Emulator and an API 35 image for your host.
+Start a dedicated virtual device with `emulator -avd NAME -no-window -no-audio`.
+Find its serial with `"$ANDROID_HOME/platform-tools/adb" devices`.
+Pass that serial to Make to use SDK ADB directly without the shared launcher.
+
+```sh
+make emulator-status SERIAL=emulator-5554
+make release-smoke SERIAL=emulator-5554
+```
+
 # Release device tests
 
 Use a dedicated Android 15 emulator. Disconnect other devices before running the Gradle task.
