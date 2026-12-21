@@ -22,9 +22,10 @@
 
 -dontobfuscate
 
--keepclassmembers,allowobfuscation class * {
+# Gson creates these models through reflection, including nested list elements.
+-keepclasseswithmembers,allowobfuscation class cz.movapp.app.data.** {
     @com.google.gson.annotations.SerializedName <fields>;
-  }
+}
 -keep,allowobfuscation @interface com.google.gson.annotations.SerializedName
 
 # Fail the release build if Gson needs a generic signature from an anonymous TypeToken.
