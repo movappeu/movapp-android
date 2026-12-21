@@ -21,6 +21,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import cz.movapp.android.startWithVolumeCheck
 import java.io.IOException
 
 
@@ -119,7 +120,7 @@ class MediaPlayerForegroundService : Service()  {
                 when (intent?.getStringExtra("state")) {
                     "start" -> {
                         if (playerPaused) {
-                            player!!.start()
+                            player!!.startWithVolumeCheck(applicationContext)
 
                             sendCurrentTime(player!!.currentPosition, player!!.duration)
 
@@ -331,7 +332,7 @@ class MediaPlayerForegroundService : Service()  {
 
             if (autoStart) {
                 playerPaused = false
-                player!!.start()
+                player!!.startWithVolumeCheck(applicationContext)
             }
         }
 

@@ -83,4 +83,5 @@
     <string name="exercise_topic_work">Work</string>
     <string name="exercise_topic_other">Other</string>
     <string name="exercise_setup_error_more_topics">Choose more topics to get enough answers</string>
+    <string name="media_volume_muted">Media volume is muted. Turn it up to hear the audio.</string>
 </resources>

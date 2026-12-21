@@ -75,4 +75,5 @@
     <string name="exercise_topic_work">Práce</string>
     <string name="exercise_topic_other">Ostatní</string>
     <string name="exercise_setup_error_more_topics">Vyberte více témat, aby bylo dost možností odpovědi</string>
+    <string name="media_volume_muted">Zvuk médií je ztlumený. Zvyšte hlasitost médií.</string>
 </resources>
