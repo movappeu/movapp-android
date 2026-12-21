@@ -46,6 +46,26 @@ class FairyTaleJourneyTest : MainActivityTest() {
     }
 
     @Test
+    fun returningFromDictionarySelectsKidsAndRestoresStory() {
+        launchMainActivity().use { controller ->
+            val activity = controller.get()
+            val story = activity.openStory()
+            val tabs = activity.binding.bottomNavigation
+            tabs.selectedItemId = R.id.nav_dictionary
+            awaitUi("dictionary") {
+                activity.findViewById<View>(R.id.fairy_tale_player_name_from) == null
+            }
+            assertEquals(R.id.nav_dictionary, tabs.selectedItemId)
+            tabs.selectedItemId = R.id.nav_children
+            awaitUi("restored story") {
+                activity.findViewById<TextView>(R.id.fairy_tale_player_name_from)?.text?.toString() ==
+                    story.getStringExtra("toName")
+            }
+            assertEquals(R.id.nav_children, tabs.selectedItemId)
+        }
+    }
+
+    @Test
     fun timelineHandlesIntroGapsEndingAndLanguageOffsets() {
         val first = Column("first", 1f, 3f)
         val second = Column("second", 4f, 7f)
