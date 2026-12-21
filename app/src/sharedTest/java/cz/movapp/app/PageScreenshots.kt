@@ -194,7 +194,6 @@ abstract class PageScreenshots {
             screen.shot("11-setup", R.id.recycler_view_exercise)
             screen.onActivity {
                 it.findViewById<RecyclerView>(R.id.recycler_view_exercise).getChildAt(0).performClick()
-                it.findViewById<View>(R.id.length_1).performClick()
                 it.findViewById<View>(R.id.start).performClick()
             }
             for ((type, name) in listOf(ExerciseType.TEXT_IDENTIFICATION to "12-text",
@@ -207,14 +206,26 @@ abstract class PageScreenshots {
                     it.rootView.findViewById<View>(R.id.word)?.isShown == true &&
                         it.findViewById<View>(control) != null
                 }
+                if (type == ExerciseType.TEXT_IDENTIFICATION) {
+                    screen.onActivity { activity ->
+                        val answers = activity.findViewById<RecyclerView>(R.id.recycler_view_exercise)
+                        for (row in answers.descendants.filterIsInstance<TextView>()) {
+                            if (row.id != R.id.text_exercise_name) continue
+                            assertEquals(row.text.length, row.layout.getLineEnd(row.lineCount - 1))
+                        }
+                    }
+                }
             }
             screen.onActivity {
                 it.assertFullyVisible(R.id.home)
                 val model = ViewModelProvider(it)[ExerciseViewModel::class.java]
-                val question = (model.exerciseState.value as ExerciseState.Exercise).question
-                val phrase = question.phrases[question.phraseCorrectIndex]
-                model.onAnswerSelected(TextExercisePlayItem(phrase.id, phrase.main_translation))
-                it.findViewById<View>(R.id.next).performClick()
+                repeat(10) { index ->
+                    assertEquals("${index + 1}/10", it.findViewById<TextView>(R.id.counter).text.toString())
+                    val question = (model.exerciseState.value as ExerciseState.Exercise).question
+                    val phrase = question.phrases[question.phraseCorrectIndex]
+                    model.onAnswerSelected(TextExercisePlayItem(phrase.id, phrase.main_translation))
+                    it.findViewById<View>(R.id.next).performClick()
+                }
             }
             screen.shot("14-finish", R.id.restart)
             screen.onActivity {

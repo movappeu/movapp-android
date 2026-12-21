@@ -74,4 +74,5 @@
     <string name="exercise_topic_health">Zdrowie</string>
     <string name="exercise_topic_work">Praca</string>
     <string name="exercise_topic_other">Inne</string>
+    <string name="exercise_setup_error_more_topics">Wybierz więcej tematów, aby uzyskać wystarczającą liczbę odpowiedzi</string>
 </resources>

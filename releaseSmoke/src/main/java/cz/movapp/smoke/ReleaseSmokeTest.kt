@@ -20,7 +20,7 @@ class ReleaseSmokeTest {
     private val timeout = 60_000L
 
     @Before
-    fun openChildren() {
+    fun onboard() {
         check(listOf("ro.boot.qemu", "ro.kernel.qemu").any {
             device.executeShellCommand("getprop $it").trim() == "1"
         }) { "Use a dedicated emulator. This test clears Movapp data." }
@@ -31,6 +31,10 @@ class ReleaseSmokeTest {
         device.executeShellCommand("am start -W -n $app/.MainActivity")
         view("image_flag_cz").click()
         view("text_skip").click()
+        view("text_dictionary_from_to")
+    }
+
+    private fun openChildren() {
         view("nav_children").click()
         view("recycler_view_children")
     }
@@ -47,7 +51,38 @@ class ReleaseSmokeTest {
     }
 
     @Test
+    fun discoverFeatures() {
+        view("text_dictionary_from_to").click()
+        view("text_from")
+        view("text_to")
+        device.pressBack()
+        view("text_dictionary_from_to")
+
+        view("nav_graph_exercise").click()
+        view("text_exercise_name").click()
+        assertTrue(view("length_10").isChecked)
+        view("start").click()
+        view("word")
+        assertEquals("1/10", view("counter").text)
+        // The first question can have text or audio answers.
+        val answer = By.res(Regex("$app:id/(text_exercise_name|check)").toPattern())
+        assertTrue("No exercise answers", device.wait(Until.hasObject(answer), timeout))
+        view("home").click()
+        view("start")
+
+        view("nav_alphabet").click()
+        view("text_alphabet_letter")
+        openChildren()
+        view("image_play_sound_to")
+        view("nav_about").click()
+        view("settings_native_language")
+        view("nav_dictionary").click()
+        view("text_dictionary_from_to")
+    }
+
+    @Test
     fun memory() {
+        openChildren()
         selectTab(1)
         view("memory_game_card").click()
         val cards = device.findObjects(By.res(app, "memory_game_card"))
@@ -59,6 +94,7 @@ class ReleaseSmokeTest {
 
     @Test
     fun stories() {
+        openChildren()
         selectTab(2)
         view("fairy_tale_name_from").click()
         view("fairy_tale_column_text")

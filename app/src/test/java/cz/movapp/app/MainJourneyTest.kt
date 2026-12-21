@@ -93,22 +93,24 @@ class MainJourneyTest : MainActivityTest() {
                 val error = findViewById<TextView>(R.id.error)
                 start.performClick()
                 assertEquals(getString(R.string.exercise_setup_error_select_categories), error.text.toString())
+                assertTrue(findViewById<android.widget.RadioButton>(R.id.length_10).isChecked)
                 category.performClick()
-                start.performClick()
-                assertEquals(getString(R.string.exercise_setup_error_select_length), error.text.toString())
-                findViewById<View>(R.id.length_1).performClick()
                 start.performClick()
                 val model = ViewModelProvider(this)[ExerciseViewModel::class.java]
                 for (action in listOf(R.id.restart, R.id.setup)) {
                     awaitUi("exercise play") { findViewById<View>(R.id.home)?.isShown == true }
                     val next = findViewById<View>(R.id.next)
-                    assertFalse(next.isShown)
-                    // Supply the answer through the model to avoid starting device audio.
-                    val question = (model.exerciseState.value as ExerciseState.Exercise).question
-                    val phrase = question.phrases[question.phraseCorrectIndex]
-                    model.onAnswerSelected(TextExercisePlayItem(phrase.id, phrase.main_translation))
-                    assertTrue(next.isShown)
-                    next.performClick()
+                    repeat(10) { index ->
+                        val counter = findViewById<TextView>(R.id.counter)
+                        assertEquals("${index + 1}/10", counter.text.toString())
+                        assertFalse(next.isShown)
+                        val question = (model.exerciseState.value as ExerciseState.Exercise).question
+                        val phrase = question.phrases[question.phraseCorrectIndex]
+                        model.onAnswerSelected(TextExercisePlayItem(phrase.id, phrase.main_translation))
+                        assertTrue(next.isShown)
+                        assertEquals("${index + 1}/10", counter.text.toString())
+                        next.performClick()
+                    }
                     awaitUi("exercise finish") { findViewById<View>(action)?.isShown == true }
                     findViewById<View>(action).performClick()
                 }

@@ -79,7 +79,10 @@ The tests clear all Movapp data on the emulator before each journey.
 The `releaseSmoke` module runs AndroidX UI Automator in a separate test APK.
 The app uses the release build with R8 and resource shrinking. A local debug key signs it.
 Do not use the test flag for Play uploads.
-Both tests start at onboarding and select Czech. The memory test taps two cards and starts a new game.
+Each test starts at onboarding and selects Czech.
+The discovery test opens a dictionary section and starts an exercise.
+It checks for answers, opens the alphabet, children’s vocabulary and settings, then returns to the dictionary.
+The memory test taps two cards and starts a new game.
 The story test opens the first story, checks that playback time advances, pauses and returns to the list.
 On failure, download the `release-smoke` artifact from Actions. It includes the test output,
 a screenshot, device logs and the R8 mapping when available.

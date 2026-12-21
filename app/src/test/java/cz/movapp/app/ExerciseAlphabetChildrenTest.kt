@@ -2,6 +2,7 @@ package cz.movapp.app
 
 import android.view.View
 import android.widget.GridView
+import android.widget.TextView
 import android.view.ViewGroup
 import cz.movapp.app.ui.exercise.play.AnswerState
 import cz.movapp.app.ui.exercise.play.AudioExercisePlayItem
@@ -36,6 +37,26 @@ class ExerciseAlphabetChildrenTest : MainActivityTest() {
     }
 
     @Test
+    fun exerciseLengthsSetTheQuestionCounter() {
+        launchMainActivity().use { controller ->
+            with(controller.get()) {
+                open(R.id.nav_graph_exercise, R.id.start)
+                for ((id, count) in listOf(R.id.length_20 to 20, R.id.length_30 to 30, R.id.length_10 to 10)) {
+                    firstRow(R.id.recycler_view_exercise).performClick()
+                    val button = findViewById<TextView>(id)
+                    assertEquals(count.toString(), button.text.toString())
+                    button.performClick()
+                    findViewById<View>(R.id.start).performClick()
+                    awaitUi("first question") { findViewById<View>(R.id.word)?.isShown == true }
+                    assertEquals("1/$count", findViewById<TextView>(R.id.counter).text.toString())
+                    findViewById<View>(R.id.home).performClick()
+                    awaitUi("setup") { findViewById<View>(R.id.start)?.isShown == true }
+                }
+            }
+        }
+    }
+
+    @Test
     fun audioAnswerButtonsDispatchSeparateActions() {
         launchMainActivity().use { controller ->
             val events = mutableListOf<String>()
@@ -62,7 +83,6 @@ class ExerciseAlphabetChildrenTest : MainActivityTest() {
             with(controller.get()) {
                 open(R.id.nav_graph_exercise, R.id.start)
                 firstRow(R.id.recycler_view_exercise).performClick()
-                findViewById<View>(R.id.length_1).performClick()
                 findViewById<View>(R.id.start).performClick()
                 awaitUi("exercise answers") { findViewById<RecyclerView>(R.id.recycler_view_exercise)?.adapter?.itemCount == 4 }
                 val model = ViewModelProvider(this)[ExerciseViewModel::class.java]

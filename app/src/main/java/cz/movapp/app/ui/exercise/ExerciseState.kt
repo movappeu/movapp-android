@@ -7,7 +7,9 @@ sealed class ExerciseState {
      */
     class Exercise(
         val exerciseType: ExerciseType,
-        val question: Question
+        val question: Question,
+        val number: Int,
+        val total: Int
     ) : ExerciseState()
 
     /**

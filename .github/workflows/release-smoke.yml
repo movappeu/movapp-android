@@ -69,14 +69,14 @@ jobs:
           adb install app/build/outputs/apk/release/app-release.apk
           adb install -t releaseSmoke/build/outputs/apk/release/releaseSmoke-release.apk
 
-      - name: Test the memory game and story player with AndroidX UI Automator
+      - name: Test feature discovery, the memory game and story player with AndroidX UI Automator
         run: |
           set -o pipefail
           mkdir -p app/build/release-smoke
           results=app/build/release-smoke/results.txt
           adb shell am instrument -w cz.movapp.smoke/androidx.test.runner.AndroidJUnitRunner | tee "$results"
           # adb can return zero when an instrumentation assertion fails.
-          grep -q '^OK (2 tests)' "$results"
+          grep -q '^OK (3 tests)' "$results"
 
       - name: Collect failure details
         if: failure()

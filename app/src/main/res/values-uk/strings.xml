@@ -74,4 +74,5 @@
     <string name="exercise_topic_health">Здоров’я</string>
     <string name="exercise_topic_work">Робота</string>
     <string name="exercise_topic_other">Інше</string>
+    <string name="exercise_setup_error_more_topics">Виберіть більше тем, щоб було достатньо відповідей</string>
 </resources>

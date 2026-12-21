@@ -12,6 +12,7 @@ import cz.movapp.app.BuildConfig
 import cz.movapp.app.R
 import cz.movapp.app.databinding.FragmentExerciseSetupBinding
 import cz.movapp.app.ui.dictionary.DictionaryMetaCategoryData
+import cz.movapp.app.ui.exercise.ExerciseConfig
 import cz.movapp.app.ui.exercise.ExerciseViewModel
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -31,20 +32,26 @@ class ExerciseSetupFragment : Fragment() {
         binding = FragmentExerciseSetupBinding.inflate(inflater, container, false)
 
         binding.apply {
+            val lengths = listOf(length10, length20, length30).zip(ExerciseConfig.sizeList.toList())
+            lengths.forEach { (button, count) ->
+                button.text = count.toString()
+                if (count == ExerciseConfig.sizeDefault) groupLength.check(button.id)
+            }
             // Start needs the category adapter and phrases from the same dictionary.
             start.isEnabled = false
             start.setOnClickListener {
                 lifecycleScope.launch {
                     val selectedCategories = (binding.recyclerViewExercise.adapter as ExerciseSetupAdapter).selectedCategories()
-                    val numExercises = binding.groupLength.checkedRadioButtonId.numExercises()
+                    val numExercises = lengths.firstOrNull { it.first.isChecked }?.second ?: 0
                     val error = when {
                         selectedCategories.isEmpty() -> getString(R.string.exercise_setup_error_select_categories)
                         numExercises == 0 -> getString(R.string.exercise_setup_error_select_length)
+                        !exerciseViewModel.prepareExercise(selectedCategories, numExercises) ->
+                            getString(R.string.exercise_setup_error_more_topics)
                         else -> null
                     }
                     if (error == null) {
                         binding.error.visibility = View.GONE
-                        exerciseViewModel.prepareExercise(selectedCategories, numExercises)
                         exerciseViewModel.startNewExercise()
                         findNavController().navigate(R.id.to_play)
                     }
@@ -90,14 +97,5 @@ class ExerciseSetupFragment : Fragment() {
         "recf0uqwveprzjeBc" -> getString(R.string.exercise_topic_work)
         "rec5ljk9hvOjM5oUi" -> getString(R.string.exercise_topic_other)
         else -> topic.nameSource
-    }
-
-    private fun Int.numExercises(): Int {
-        return when (this) {
-            R.id.length_1 -> 1
-            R.id.length_5 -> 5
-            R.id.length_10 -> 10
-            else -> 0
-        }
     }
 }
