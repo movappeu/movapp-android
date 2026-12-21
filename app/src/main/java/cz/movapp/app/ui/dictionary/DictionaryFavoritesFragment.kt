@@ -13,6 +13,9 @@ class DictionaryFavoritesFragment : Fragment() {
 
     private var _binding: FragmentDictionaryFavoritesBinding? = null
 
+    // Keep removed rows available for undo until this visit ends.
+    private val visibleIds = mutableSetOf<String>()
+
     private val dictionarySharedViewModel by dictionaryViewModels()
     private val favoritesViewModel get() = dictionarySharedViewModel.favoritesViewModel
 
@@ -42,9 +45,11 @@ class DictionaryFavoritesFragment : Fragment() {
     private fun refreshFavorites() {
         val adapter = dictionarySharedViewModel.favoritesSearches.value ?: return
         adapter.favoritesIds = favoritesViewModel.favorites.value.orEmpty().map { it.translationId }.toMutableList()
+        visibleIds.addAll(adapter.favoritesIds)
         val query = dictionarySharedViewModel.searchQuery.value
-        binding.emptyFavorites.isVisible = adapter.favoritesIds.isEmpty() && query.isNullOrBlank()
-        if (query.isNullOrBlank()) adapter.setFavorites() else adapter.search(query, true)
+        binding.emptyFavorites.isVisible = visibleIds.isEmpty() && query.isNullOrBlank()
+        if (query.isNullOrBlank()) adapter.setFavorites(visibleIds)
+        else adapter.search(query, isFavorites = true, favoriteRows = visibleIds)
     }
 
     override fun onPause() {
@@ -56,6 +61,7 @@ class DictionaryFavoritesFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
 
+        visibleIds.clear()
         binding.recyclerViewDictionaryFavorites.adapter = null
         _binding = null
     }

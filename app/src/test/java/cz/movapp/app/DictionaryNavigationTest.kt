@@ -137,9 +137,22 @@ class DictionaryNavigationTest : MainActivityTest() {
             search.setText(phrase)
             val row = activity.firstRow(id)
             assertEquals(phrase, row.findViewById<TextView>(R.id.text_from).text.toString())
+            val model = ViewModelProvider(activity)[DictionaryViewModel::class.java]
+            val saved = model.favoritesViewModel.favorites
             row.findViewById<View>(R.id.image_favorites).performClick()
-            awaitUi("empty favorites") { activity.findViewById<RecyclerView>(id).adapter?.itemCount == 0 }
+            awaitUi("removed from storage") { saved.value?.isEmpty() == true }
+            assertEquals(phrase, activity.firstRow(id).findViewById<TextView>(R.id.text_from).text.toString())
             search.text.clear()
+            awaitUi("clear filter") { model.searchQuery.value.isNullOrEmpty() }
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.empty_favorites).visibility)
+            activity.firstRow(id).findViewById<View>(R.id.image_favorites).performClick()
+            awaitUi("added back") { saved.value?.size == 1 }
+            activity.firstRow(id).findViewById<View>(R.id.image_favorites).performClick()
+            awaitUi("removed again") { saved.value?.isEmpty() == true }
+            val tabs = activity.findViewById<TabLayout>(R.id.tabs)
+            tabs.getTabAt(0)!!.select()
+            activity.firstRow(R.id.recycler_view_dictionary_sections)
+            tabs.getTabAt(1)!!.select()
             awaitUi("show how to add favorites") {
                 activity.findViewById<View>(R.id.empty_favorites).isShown
             }
