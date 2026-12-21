@@ -54,6 +54,23 @@ It signs only current PRs from this repository to `main`. It never runs code fro
 A separate job updates the PR description between the hidden APK markers.
 Fork PRs keep a link to the original Test artifact.
 
+## Bump the Android version
+
+In GitHub Actions, select **Bump Android version** and **Run workflow**.
+Select `main` and choose the increment.
+
+- `patch` changes 1.7.7 to 1.7.8.
+- `minor` changes 1.7.7 to 1.8.0.
+
+The workflow commits only `versionName` in `app/build.gradle` directly to `main`.
+Gradle still derives `versionCode` from the commit count.
+The workflow starts Test and Deploy in parallel. Deploy runs the device tests before
+it uploads the app to Google Play internal testing.
+
+If another push blocks the commit, start a new run from the latest `main`.
+If the commit succeeded but a workflow failed to start, run that workflow manually
+on `main` to avoid another version increment.
+
 ## Release checks
 
 Pull requests to `main` and manual Test runs also run Release device tests.
