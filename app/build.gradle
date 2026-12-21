@@ -51,7 +51,9 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
 
-            if (!project.hasProperty('unsignedRelease')) {
+            if (project.hasProperty('testReleaseApk')) {
+                signingConfig signingConfigs.debug
+            } else if (!project.hasProperty('unsignedRelease')) {
                 signingConfig signingConfigs.release
             }
 

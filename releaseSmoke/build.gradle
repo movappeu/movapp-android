@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.test'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'cz.movapp.smoke'
+    compileSdk 36
+    kotlinOptions { jvmTarget = '1.8' }
+    targetProjectPath = ':app'
+    // Keep the test runner in its own process. R8 must see only production code.
+    experimentalProperties['android.experimental.self-instrumenting'] = true
+
+    defaultConfig {
+        minSdk 26
+        targetSdk 36
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    buildTypes {
+        release {
+            debuggable true
+            signingConfig signingConfigs.debug
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.test:runner:1.6.2'
+    implementation 'androidx.test.ext:junit:1.2.1'
+    implementation 'androidx.test.uiautomator:uiautomator:2.3.0'
+}

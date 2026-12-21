@@ -56,12 +56,33 @@ Fork PRs keep a link to the original Test artifact.
 
 ## Release checks
 
+Pull requests to `main` and manual Test runs also run Release device tests.
+Make the `release_device / smoke` check required in the branch rules for `main` to block failed merges.
 Each push to `main` starts the Deploy workflow in parallel with Test.
+Deploy runs the same device tests before the signing and upload job can start.
+A manual Deploy run must pass the same tests.
 Each new deployment cancels the previous run. Cancellation cannot undo a completed upload.
 The Deploy workflow uses the `google-play` environment. Allow only the `main` branch in its deployment rules.
 Store the Base64 files in `ANDROID_KEYSTORE_FILE` and `PLAY_CONFIG_JSON`.
 Store the signing values in `KEYSTORE_KEY_ALIAS`, `KEYSTORE_STORE_PASSWORD`, and `KEYSTORE_KEY_PASSWORD`.
 Keep these five secrets only in the environment.
+
+# Release device tests
+
+Use a dedicated Android 15 emulator. Disconnect other devices before running the Gradle task.
+The tests clear all Movapp data on the emulator before each journey.
+
+```sh
+./gradlew -PtestReleaseApk :releaseSmoke:connectedReleaseAndroidTest
+```
+
+The `releaseSmoke` module runs AndroidX UI Automator in a separate test APK.
+The app uses the release build with R8 and resource shrinking. A local debug key signs it.
+Do not use the test flag for Play uploads.
+Both tests start at onboarding and select Czech. The memory test taps two cards and starts a new game.
+The story test opens the first story, checks that playback time advances, pauses and returns to the list.
+On failure, download the `release-smoke` artifact from Actions. It includes the test output,
+a screenshot, device logs and the R8 mapping when available.
 
 # Screenshot tests
 

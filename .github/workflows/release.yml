@@ -8,13 +8,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: google-play-internal-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  release_device:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release-smoke.yml
+
   distribute:
+    needs: release_device
     if: github.ref == 'refs/heads/main'
     environment: google-play
-    concurrency:
-      group: google-play-internal
-      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
