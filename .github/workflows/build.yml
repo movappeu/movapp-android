@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # PR code runs here. Keep signing and Play credentials in the separate Deploy workflow.
+  # PR code runs here. Keep signing credentials out of this workflow.
   check_build:
     runs-on: ubuntu-latest
     steps:
@@ -26,7 +26,8 @@ jobs:
           java-version: '21'
 
       - name: Build debug APK and run unit tests
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest
+        run: |
+          ./gradlew -PdebugVersionCode="$((1000000 + GITHUB_RUN_NUMBER))" :app:assembleDebug :app:testDebugUnitTest
 
       - name: Run release lint and build unsigned release bundle
         if: github.event_name != 'push'
@@ -50,11 +51,3 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 14
-
-  link_apk:
-    needs: check_build
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.id == github.event.repository.id
-    permissions:
-      actions: read
-      pull-requests: write
-    uses: ./.github/workflows/pr-apk.yml

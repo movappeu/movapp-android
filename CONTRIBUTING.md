@@ -24,9 +24,37 @@ It builds the debug APK and runs unit tests without release credentials.
 On pull requests and manual runs, it also runs release lint and builds an unsigned release bundle.
 R8 fails the build if the no-argument Gson TypeToken constructor remains in the release.
 Run `./gradlew -PunsignedRelease :app:lintVitalRelease :app:bundleRelease` to check the release locally.
-Open a successful run in GitHub Actions. Under Artifacts, download `app-debug.apk` within 14 days.
-For pull requests, the Link debug APK workflow adds a download link to the description.
-Each successful build updates the link between the hidden APK markers.
+
+## Install a debug update
+
+Sign in to GitHub with read access. Open the PR and use **Download Movapp.D update**.
+Open the APK on Android and select **Update**. The download link expires after 14 days.
+Use a newer Test run to update across branches. Android can reject a lower version code.
+Movapp.D uses a separate package from the Play Store app.
+
+The Test artifact and fork PR links use temporary keys. A local build also uses a different key.
+If Android rejects the first update because the key changed, uninstall only Movapp.D.
+This deletes its local data. Later updates with the same key keep the data.
+
+## Configure debug signing
+
+In GitHub **Settings → Environments**, create `debug-signing`.
+Allow deployments from the `main` branch only. Leave reviewers and timers off for automatic updates.
+Add these environment secrets.
+
+- `DEBUG_KEYSTORE_BASE64` contains the Base64 encoding of the dedicated PKCS12 debug keystore.
+- `DEBUG_KEYSTORE_PASSWORD` contains the password for the store and the `movapp-debug` key.
+
+Keep a backup. The certificate digest in `pr-apk.yml` identifies this key.
+Never use the Play key. Anyone who can push a branch here can submit a debug update.
+Install builds only from PRs you trust.
+
+After a successful Test run, Link debug APK runs from the default branch.
+It signs only current PRs from this repository to `main`. It never runs code from the PR.
+A separate job updates the PR description between the hidden APK markers.
+Fork PRs keep a link to the original Test artifact.
+
+## Release checks
 
 Each push to `main` starts the Deploy workflow in parallel with Test.
 Each new deployment cancels the previous run. Cancellation cannot undo a completed upload.

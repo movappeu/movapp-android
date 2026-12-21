@@ -7,6 +7,16 @@ plugins {
 
 apply from: rootProject.file("Utils.gradle")
 
+// Keep PR updates ordered even when branches have different commit counts.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        def code = providers.gradleProperty("debugVersionCode")
+        if (code.isPresent()) {
+            variant.outputs.each { it.versionCode.set(code.get().toInteger()) }
+        }
+    }
+}
+
 android {
     namespace "cz.movapp.app"
     compileSdk 36
