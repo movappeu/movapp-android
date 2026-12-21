@@ -2,6 +2,7 @@ package cz.movapp.app
 
 import androidx.lifecycle.ViewModelProvider
 import cz.movapp.android.stripDiacritics
+import cz.movapp.app.data.DictionaryDatasource
 import cz.movapp.app.data.LanguagePair
 import cz.movapp.app.ui.dictionary.DictionaryPhrasesSearchAllAdapter
 import cz.movapp.app.ui.dictionary.DictionaryTranslationsData
@@ -10,6 +11,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
@@ -17,6 +19,17 @@ import org.robolectric.annotation.ConscryptMode
 @Config(sdk = [34])
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class DictionaryRulesTest : MainActivityTest() {
+    @Test
+    fun polishDoctorSectionListsHandOnce() {
+        val dictionary = DictionaryDatasource.load(RuntimeEnvironment.getApplication(), LanguagePair.UkToPl)
+        val doctor = dictionary.sections.single { it.main == "U lekarza" }
+        val translations = dictionary.translations.associateBy { it.id }
+        assertEquals(1, doctor.phrases_ids.count { id ->
+            val phrase = translations.getValue(id)
+            phrase.main_translation == "ręka" && phrase.source_translation == "рука"
+        })
+    }
+
     @Test
     fun accentsBothLanguagesRankingAndFavoritesFilter() {
         launchMainActivity().use { controller ->
