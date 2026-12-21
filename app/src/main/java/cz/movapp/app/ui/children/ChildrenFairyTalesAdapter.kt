@@ -1,6 +1,7 @@
 package cz.movapp.app.ui.children
 
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -47,7 +48,8 @@ class ChildrenFairyTalesAdapter(
             holder.imageJob?.cancel()
             fairyTaleImage.setImageDrawable(null)
             holder.imageJob = scope.launch {
-                fairyTaleImage.setImageBitmap(cover(item.slug))
+                // Match the target density of the original Drawable.createFromStream covers.
+                fairyTaleImage.setImageDrawable(cover(item.slug)?.let { BitmapDrawable(null, it) })
             }
 
             fairyTaleNameFrom.text = item.title.getValue(langPair.to.langCode)

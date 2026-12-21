@@ -3,7 +3,6 @@ package cz.movapp.app
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Rect
-import android.os.SystemClock
 import android.view.View
 import android.widget.GridView
 import android.widget.ImageView
@@ -39,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 abstract class PageScreenshots {
@@ -92,10 +92,11 @@ abstract class PageScreenshots {
     private fun <A : Activity> ActivityScenario<A>.shot(
         name: String, id: Int, ready: (View) -> Boolean = { true }
     ) {
-        val deadline = SystemClock.elapsedRealtime() + 60000
+        // Robolectric advances virtual time while asset loading runs on real worker threads.
+        val start = System.nanoTime()
         var root: View? = null
         val region = Rect()
-        while (root == null && SystemClock.elapsedRealtime() < deadline) {
+        while (root == null && System.nanoTime() - start < TimeUnit.SECONDS.toNanos(60)) {
             onActivity { activity ->
                 val view = activity.visible(id) ?: return@onActivity
                 if (view is RecyclerView && (view.childCount == 0 || view.isAnimating)) return@onActivity
