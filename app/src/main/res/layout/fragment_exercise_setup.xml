@@ -56,27 +56,27 @@
         app:layout_constraintTop_toBottomOf="@id/length_title">
 
         <androidx.appcompat.widget.AppCompatRadioButton
-            android:id="@+id/length_1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp"
-            android:text="@string/one"
-            android:theme="@style/ExerciseRadioButton" />
-
-        <androidx.appcompat.widget.AppCompatRadioButton
-            android:id="@+id/length_5"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp"
-            android:text="@string/five"
-            android:theme="@style/ExerciseRadioButton" />
-
-        <androidx.appcompat.widget.AppCompatRadioButton
             android:id="@+id/length_10"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingHorizontal="16dp"
-            android:text="@string/ten"
+            tools:text="10"
+            android:theme="@style/ExerciseRadioButton" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/length_20"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp"
+            tools:text="20"
+            android:theme="@style/ExerciseRadioButton" />
+
+        <androidx.appcompat.widget.AppCompatRadioButton
+            android:id="@+id/length_30"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp"
+            tools:text="30"
             android:theme="@style/ExerciseRadioButton" />
     </RadioGroup>
 

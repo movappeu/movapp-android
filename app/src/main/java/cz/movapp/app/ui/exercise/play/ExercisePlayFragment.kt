@@ -35,6 +35,7 @@ class ExercisePlayFragment : Fragment() {
             when (exerciseState) {
                 is ExerciseState.Exercise -> {
                     binding.next.isVisible = false
+                    binding.counter.text = getString(R.string.exercise_progress, exerciseState.number, exerciseState.total)
                     val question = exerciseState.question
                     binding.word.text = question.phrases[question.phraseCorrectIndex].source_translation
 

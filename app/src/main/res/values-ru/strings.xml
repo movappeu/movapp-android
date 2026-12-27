@@ -60,4 +60,6 @@
     <string name="exercise_topic_health">Здоровье</string>
     <string name="exercise_topic_work">Работа</string>
     <string name="exercise_topic_other">Другое</string>
+    <string name="exercise_setup_error_more_topics">Выберите больше тем, чтобы хватило вариантов ответа</string>
+    <string name="media_volume_muted">Звук мультимедиа выключен. Увеличьте громкость мультимедиа.</string>
 </resources>

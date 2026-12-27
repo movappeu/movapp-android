@@ -1,0 +1,81 @@
+name: Bump Android version
+run-name: Bump Android version (${{ inputs.bump }}) on ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment
+        type: choice
+        required: true
+        default: patch
+        options:
+          - patch
+          - minor
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  bump:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Update versionName
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("app/build.gradle")
+          text = path.read_text()
+          pattern = r'(?m)^[ \t]*versionName[ \t]+"(\d+\.\d+\.\d+)"[ \t]*$'
+          matches = list(re.finditer(pattern, text))
+          if len(matches) != 1:
+              raise SystemExit("Expected one numeric versionName in app/build.gradle")
+          match = matches[0]
+          major, minor, patch = map(int, match[1].split("."))
+          if os.environ["BUMP"] == "patch":
+              patch += 1
+          elif os.environ["BUMP"] == "minor":
+              minor, patch = minor + 1, 0
+          else:
+              raise SystemExit("Choose patch or minor")
+          version = f"{major}.{minor}.{patch}"
+          path.write_text(text[:match.start(1)] + version + text[match.end(1):])
+          print(f"{match[1]} -> {version}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"version={version}", file=output)
+          PY
+
+      - name: Commit and push to main
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore(release): bump Android version to $VERSION" -- app/build.gradle
+          # A concurrent push to main must cause this run to fail.
+          git push origin HEAD:refs/heads/main
+
+      # Pushes with GITHUB_TOKEN do not trigger the usual push workflows.
+      - name: Start Test and Deploy for the new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::main changed after the version commit. Check the latest Test and Deploy runs."
+            exit 1
+          fi
+          gh workflow run build.yml --ref main
+          gh workflow run release.yml --ref main

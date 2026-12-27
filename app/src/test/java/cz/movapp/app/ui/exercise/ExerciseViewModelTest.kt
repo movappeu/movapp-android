@@ -44,7 +44,7 @@ class ExerciseViewModelTest {
 
     @Test
     fun restartCreatesFirstQuestionAndRetainsRequestedLength() {
-        for (length in listOf(5, 10)) {
+        for (length in ExerciseConfig.sizeList) {
             val model = start(length)
             model.onNextButtonClick()
             model.restartExercise()
@@ -82,7 +82,30 @@ class ExerciseViewModelTest {
     }
 
     @Test
-    fun everySelectableCategoryCanSupplyTheLongestExercise() {
+    fun thirtyQuestionsCanReuseASmallTopicWithoutRepeatingChoicesWithinAQuestion() {
+        val model = ExerciseViewModel()
+        awaitUi("dictionary") { model.dictionary.value != null }
+        val data = model.dictionary.value!!
+        val section = data.sections.first { section ->
+            data.translations.count { it.id in section.phrases_ids &&
+                it.main_translation.trim().count { c -> c == ' ' } < 2 } in 4..15
+        }
+        model.prepareExercise(mutableListOf(section.id), 30)
+        model.startNewExercise()
+        repeat(30) { index ->
+            val state = model.exerciseState.value as ExerciseState.Exercise
+            assertEquals(index + 1, state.number)
+            assertEquals(30, state.total)
+            val ids = state.question.phrases.map { it.id }
+            assertEquals(4, ids.distinct().size)
+            assertTrue(section.phrases_ids.containsAll(ids))
+            model.onNextButtonClick()
+        }
+        assertSame(ExerciseState.End, model.exerciseState.value)
+    }
+
+    @Test
+    fun everySelectableCategoryHasEnoughDistinctChoicesForAQuestion() {
         for (pair in cz.movapp.app.data.LanguagePair.values()) {
             val data = cz.movapp.app.data.DictionaryDatasource.load(
                 org.robolectric.RuntimeEnvironment.getApplication(), pair
@@ -93,8 +116,17 @@ class ExerciseViewModelTest {
             for (category in data.metaCategories) {
                 val choices = data.sections.filter { it.id in category.metaCategories }
                     .flatMap { it.phrases_ids }.toSet().intersect(eligible)
-                assertTrue("$pair ${category.id} has only ${choices.size} choices", choices.size >= 40)
+                assertTrue("$pair ${category.id} has only ${choices.size} choices", choices.size >= levels.first().choiceLimit)
             }
         }
+    }
+
+    @Test
+    fun undersizedEligiblePoolReportsValidationErrorWithoutCrashing() {
+        val model = ExerciseViewModel()
+        awaitUi("dictionary") { model.dictionary.value != null }
+        // A selected section can disappear from a newer dictionary.
+        assertEquals(false, model.prepareExercise(mutableListOf("missing-section"), 10))
+        assertTrue(model.exerciseState.value == null)
     }
 }

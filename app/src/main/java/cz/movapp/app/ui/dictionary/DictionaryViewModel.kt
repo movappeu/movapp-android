@@ -15,6 +15,7 @@ import cz.movapp.app.FavoritesViewModelFactory
 import cz.movapp.app.data.DictionaryDatasource
 import cz.movapp.app.data.FavoritesDatabase
 import cz.movapp.app.data.LanguagePair
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -37,7 +38,8 @@ fun Fragment.dictionaryViewModels(): Lazy<DictionaryViewModel> {
 class DictionaryViewModel(
     private val app: Application,
     val favoritesViewModel: FavoritesViewModel,
-    state: SavedStateHandle
+    state: SavedStateHandle,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AndroidViewModel(app) {
     val sections = MutableLiveData<DictionaryPhraseSectionsAdapter>()
     val translations = MutableLiveData<DictionaryPhraseSectionDetailAdapter>()
@@ -57,7 +59,7 @@ class DictionaryViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             // Keep file reads, JSON parsing and search key generation off the UI thread.
-            val data = withContext(Dispatchers.IO) {
+            val data = withContext(ioDispatcher) {
                 DictionaryDatasource.load(app, lang)
             }
             sections.value = DictionaryPhraseSectionsAdapter(data.sections, lang)

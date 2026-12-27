@@ -51,10 +51,8 @@ class ExerciseViewModel(private val random: Random = Random.Default) : ViewModel
     fun prepareExercise(
         selectedCategories: MutableList<String>,
         numQuestions: Int
-    ) {
-        // save for exercise restart
-        this.selectedCategories = selectedCategories
-        this.numQuestions = numQuestions
+    ): Boolean {
+        if (selectedCategories.isEmpty()) return false
 
         val category = selectedCategories.random(random)
 
@@ -85,29 +83,28 @@ class ExerciseViewModel(private val random: Random = Random.Default) : ViewModel
             fillPhrases(phrases, fillPhrasesIDs, translations, numberOfPhrasesToFill)
         }
 
-        val questions = mutableListOf<Question>()
-        while (questions.size < numQuestions) {
-
-            val selectedPhrases = mutableListOf<DictionaryTranslationsData>()
-            while (selectedPhrases.size < level.choiceLimit) {
-                val phrase = phrases.random(random)
-                selectedPhrases.add(phrase)
-                phrases.remove(phrase)
-                Timber.d("Q${questions.size} loop ${selectedPhrases.size}/${level.choiceLimit} (remaining ${phrases.size})")
+        // A small topic can run out of phrases before a long session ends.
+        // Refill between questions so a choice cannot appear twice in one question.
+        val pool = phrases.distinctBy { it.id }
+        if (pool.size < level.choiceLimit) return false
+        this.selectedCategories = selectedCategories
+        this.numQuestions = numQuestions
+        val remaining = pool.toMutableList()
+        val questions = List(numQuestions) {
+            if (remaining.size < level.choiceLimit) {
+                remaining.addAll(pool.filterNot { it in remaining })
             }
-
-            questions.add(
-                Question(
-                    random.nextInt(0, selectedPhrases.size),
-                    selectedPhrases
-                )
-            )
+            val choices = List(level.choiceLimit) {
+                remaining.removeAt(random.nextInt(remaining.size))
+            }
+            Question(random.nextInt(choices.size), choices)
         }
 
         exercise = ExerciseData(
             numQuestions,
             questions
         )
+        return true
     }
 
     private fun fillPhrases(phrases: MutableList<DictionaryTranslationsData>, phrasesIds: List<String>?, translations: List<DictionaryTranslationsData>, limit: Int? = null) {
@@ -134,15 +131,20 @@ class ExerciseViewModel(private val random: Random = Random.Default) : ViewModel
     fun startNewExercise(type: ExerciseType = ExerciseType.random()) {
         currentExerciseIndex = 0
         currentExerciseType = type
+        showQuestion()
+    }
+
+    private fun showQuestion() {
         _exerciseState.value = ExerciseState.Exercise(
             currentExerciseType,
-            exercise.questions[currentExerciseIndex]
+            exercise.questions[currentExerciseIndex],
+            currentExerciseIndex + 1,
+            exercise.numExercises
         )
     }
 
     fun restartExercise() {
-        prepareExercise(selectedCategories, numQuestions)
-        startNewExercise()
+        if (prepareExercise(selectedCategories, numQuestions)) startNewExercise()
     }
 
     fun onAnswerSelected(answer: ExercisePlayItem): AnswerState {
@@ -161,10 +163,7 @@ class ExerciseViewModel(private val random: Random = Random.Default) : ViewModel
             // end of game
             _exerciseState.value = ExerciseState.End
         } else {
-            _exerciseState.value = ExerciseState.Exercise(
-                currentExerciseType,
-                exercise.questions[currentExerciseIndex]
-            )
+            showQuestion()
         }
     }
 

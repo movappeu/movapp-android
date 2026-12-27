@@ -25,7 +25,6 @@
         android:autoSizeMaxTextSize="20sp"
         android:autoSizeMinTextSize="18sp"
         android:textSize="20sp"
-        android:maxLines="1"
         android:gravity="center"
         android:textColor="@color/exercise_play_selector"
         app:layout_constraintBottom_toBottomOf="parent"

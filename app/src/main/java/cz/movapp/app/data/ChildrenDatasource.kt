@@ -20,8 +20,9 @@ class ChildrenDatasource {
             ioException.printStackTrace()
         }
 
-        val jsonCategoriesArr = JSONObject(jsonString).getJSONArray("categories")
-        val jsonPhrasesObj = JSONObject(jsonString).getJSONObject("phrases")
+        val dictionary = JSONObject(jsonString)
+        val jsonCategoriesArr = dictionary.getJSONArray("categories")
+        val jsonPhrasesObj = dictionary.getJSONObject("phrases")
 
         for (i in 0 until jsonCategoriesArr.length()) {
             val jsonObj = jsonCategoriesArr.getJSONObject(i)

@@ -26,6 +26,7 @@ class ChildrenMemoryGameFragment  : Fragment() {
 
     private val tmpFlipped = mutableListOf<MemoryGameCardData>()
     private val flipped = mutableListOf<MemoryGameCardData>()
+    private var previousRequestedOrientation: Int? = null
 
     private var cardClickListener: (Context, MemoryGameCardData) -> Unit =
         listener@{ context, cardData  ->
@@ -39,6 +40,7 @@ class ChildrenMemoryGameFragment  : Fragment() {
             }
 
             if (memoryGameViewModel.discovered[cardData.data.coordinateX][cardData.data.coordinateY]) {
+                if (checkGameFinished()) playCardSound(context, cardData)
                 return@listener
             }
 
@@ -54,14 +56,7 @@ class ChildrenMemoryGameFragment  : Fragment() {
 
             flipCard(context, cardData)
 
-            playGameSound(
-                context,
-                if (cardData.data.mainSound) {
-                    cardData.data.item.main_sound_local
-                } else {
-                    cardData.data.item.source_sound_local
-                }
-            )
+            playCardSound(context, cardData)
 
             if (tmpFlipped.size == 2) {
                 if (checkSameCards(tmpFlipped[0], tmpFlipped[1])) {
@@ -198,6 +193,11 @@ class ChildrenMemoryGameFragment  : Fragment() {
         }
     }
 
+    private fun playCardSound(context: Context, card: MemoryGameCardData) {
+        val item = card.data.item
+        playGameSound(context, if (card.data.mainSound) item.main_sound_local else item.source_sound_local)
+    }
+
     private fun playGameSound(
         context: Context,
         assetFileName: String
@@ -212,12 +212,14 @@ class ChildrenMemoryGameFragment  : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        previousRequestedOrientation = requireActivity().requestedOrientation
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
     override fun onPause() {
         super.onPause()
-        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        previousRequestedOrientation?.let { requireActivity().requestedOrientation = it }
+        previousRequestedOrientation = null
     }
 
     override fun onDestroyView() {

@@ -11,6 +11,10 @@ permissions:
   contents: read
 
 jobs:
+  release_device:
+    if: github.event_name != 'push'
+    uses: ./.github/workflows/release-smoke.yml
+
   # PR code runs here. Keep signing credentials out of this workflow.
   check_build:
     runs-on: ubuntu-latest

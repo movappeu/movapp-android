@@ -18,7 +18,11 @@ class DictionaryPhrasesSearchAllAdapter(
         UNSET, FROM, TO
     }
 
-    fun search(constraint: String, isFavorites : Boolean = false) {
+    fun search(
+        constraint: String,
+        isFavorites: Boolean = false,
+        favoriteRows: Collection<String> = favoritesIds
+    ) {
         val searchString = stripDiacritics(constraint.lowercase(Locale.getDefault()).trim())
         var result = if (searchString.isEmpty()) {
             wholeDataset
@@ -31,25 +35,25 @@ class DictionaryPhrasesSearchAllAdapter(
                 }
                 .forEach { filtered.add(it) }
 
-            filtered.sortedWith(firstFavoritesThenByLevenshteinThenRestComparator(constraint))
+            filtered.sortedWith(firstFavoritesThenByLevenshteinThenRestComparator(constraint, favoriteRows))
         }
 
-        if(isFavorites){
-            result = result.filter { favoritesIds.contains(it.id) }
+        if (isFavorites){
+            result = result.filter { it.id in favoriteRows }
         }
 
         submitList(result)
     }
 
-    fun setFavorites() {
+    fun setFavorites(favoriteRows: Collection<String>) {
         submitList(if (languagePair.isReversed) {
-            wholeDataset.filter { favoritesIds.contains(it.id) }.sortedBy { it.source_stripped }
+            wholeDataset.filter { it.id in favoriteRows }.sortedBy { it.source_stripped }
         } else {
-            wholeDataset.filter { favoritesIds.contains(it.id) }.sortedBy { it.main_stripped }
+            wholeDataset.filter { it.id in favoriteRows }.sortedBy { it.main_stripped }
         })
     }
 
-    private fun firstFavoritesThenByLevenshteinThenRestComparator(constraint: String) =
+    private fun firstFavoritesThenByLevenshteinThenRestComparator(constraint: String, favoriteRows: Collection<String>) =
         object : Comparator<DictionaryTranslationsData> {
 
             var direction: LevDirection = LevDirection.UNSET
@@ -84,12 +88,12 @@ class DictionaryPhrasesSearchAllAdapter(
                  *  higher priority (-10000) for favorites
                  *  can not be done before setting lev. direction
                  */
-                if (isFavorites(t1.id)) {
+                if (t1.id in favoriteRows) {
                     levT1From -= 10000
                     levT1To -= 10000
                 }
 
-                if (isFavorites(t2.id)) {
+                if (t2.id in favoriteRows) {
                     levT2From -= 10000
                     levT2To -= 10000
                 }
@@ -98,13 +102,6 @@ class DictionaryPhrasesSearchAllAdapter(
                     levT1From - levT2From
                 else
                     levT1To - levT2To
-            }
-
-            private fun isFavorites(id: String): Boolean {
-                if (favoritesIds.contains(id))
-                    return true
-
-                return false
             }
 
             private fun costOfSubst(a: Char, b: Char): Int {

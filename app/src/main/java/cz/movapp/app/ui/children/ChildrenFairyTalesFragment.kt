@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import cz.movapp.app.MainViewModel
 import cz.movapp.app.databinding.FragmentChildrenFairyTalesSelectionBinding
@@ -29,22 +30,15 @@ class ChildrenFairyTalesFragment : Fragment() {
 
         val recyclerView = binding.recyclerViewChildrenFairyTales
 
-        childrenFairyTalesViewModel.fairyTales.observe(viewLifecycleOwner) {
-            it.langPair = mainSharedViewModel.selectedLanguage.value!!
-            it.setSupportedDataset()
-            recyclerView.adapter = it
-            recyclerView.setHasFixedSize(true)
-
-            childrenFairyTalesViewModel.fairyTales.value?.onItemClicked = { slug ->
-                findNavController().navigate(
-                    ChildrenFragmentDirections.toFairyTalePlayer(slug)
-                )
+        recyclerView.setHasFixedSize(true)
+        childrenFairyTalesViewModel.fairyTales.observe(viewLifecycleOwner) { stories ->
+            mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner) { language ->
+                recyclerView.adapter = ChildrenFairyTalesAdapter(
+                    stories, language, viewLifecycleOwner.lifecycleScope, childrenFairyTalesViewModel::cover
+                ) { slug ->
+                    findNavController().navigate(ChildrenFragmentDirections.toFairyTalePlayer(slug))
+                }
             }
-        }
-
-        mainSharedViewModel.selectedLanguage.observe(viewLifecycleOwner) {
-            (recyclerView.adapter as ChildrenFairyTalesAdapter).langPair = it
-            recyclerView.adapter?.notifyDataSetChanged()
         }
 
         return root

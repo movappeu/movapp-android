@@ -1,7 +1,9 @@
 package cz.movapp.app
 
+import android.content.pm.ActivityInfo
 import android.view.View
 import android.widget.GridView
+import android.widget.TextView
 import android.view.ViewGroup
 import cz.movapp.app.ui.exercise.play.AnswerState
 import cz.movapp.app.ui.exercise.play.AudioExercisePlayItem
@@ -23,6 +25,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
@@ -33,6 +36,26 @@ class ExerciseAlphabetChildrenTest : MainActivityTest() {
     private fun MainActivity.open(item: Int, expected: Int) {
         binding.bottomNavigation.selectedItemId = item
         awaitUi(resources.getResourceEntryName(expected)) { findViewById<View>(expected)?.isShown == true }
+    }
+
+    @Test
+    fun exerciseLengthsSetTheQuestionCounter() {
+        launchMainActivity().use { controller ->
+            with(controller.get()) {
+                open(R.id.nav_graph_exercise, R.id.start)
+                for ((id, count) in listOf(R.id.length_20 to 20, R.id.length_30 to 30, R.id.length_10 to 10)) {
+                    firstRow(R.id.recycler_view_exercise).performClick()
+                    val button = findViewById<TextView>(id)
+                    assertEquals(count.toString(), button.text.toString())
+                    button.performClick()
+                    findViewById<View>(R.id.start).performClick()
+                    awaitUi("first question") { findViewById<View>(R.id.word)?.isShown == true }
+                    assertEquals("1/$count", findViewById<TextView>(R.id.counter).text.toString())
+                    findViewById<View>(R.id.home).performClick()
+                    awaitUi("setup") { findViewById<View>(R.id.start)?.isShown == true }
+                }
+            }
+        }
     }
 
     @Test
@@ -62,7 +85,6 @@ class ExerciseAlphabetChildrenTest : MainActivityTest() {
             with(controller.get()) {
                 open(R.id.nav_graph_exercise, R.id.start)
                 firstRow(R.id.recycler_view_exercise).performClick()
-                findViewById<View>(R.id.length_1).performClick()
                 findViewById<View>(R.id.start).performClick()
                 awaitUi("exercise answers") { findViewById<RecyclerView>(R.id.recycler_view_exercise)?.adapter?.itemCount == 4 }
                 val model = ViewModelProvider(this)[ExerciseViewModel::class.java]
@@ -145,6 +167,49 @@ class ExerciseAlphabetChildrenTest : MainActivityTest() {
     }
 
     @Test
+    fun leavingMemoryGameRestoresThePreviousRotationPolicy() {
+        launchMainActivity().use { controller ->
+            with(controller.get()) {
+                open(R.id.nav_children, R.id.recycler_view_children)
+                val pager = findViewById<ViewPager2>(R.id.pager)
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_USER
+                pager.setCurrentItem(1, false)
+                awaitUi("portrait game") { requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+                pager.setCurrentItem(0, false)
+                awaitUi("restore rotation policy") { requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_USER }
+            }
+        }
+    }
+
+    @Test
+    fun completedMemoryGameReplaysBothCardsWithoutChangingTheBoard() {
+        launchMainActivity().use { controller ->
+            with(controller.get()) {
+                open(R.id.nav_children, R.id.recycler_view_children)
+                findViewById<ViewPager2>(R.id.pager).setCurrentItem(1, false)
+                awaitUi("memory cards") { findViewById<GridView>(R.id.grid_view_memory_game)?.count == 16 }
+                val grid = findViewById<GridView>(R.id.grid_view_memory_game)
+                val adapter = grid.adapter as ChildrenMemoryGameAdapter
+                val pairs = (0 until adapter.count).groupBy { adapter.getItem(it).item.id }.values
+                val cards = (0 until adapter.count).map {
+                    adapter.getView(it, null, grid).findViewById<ImageView>(R.id.memory_game_card)
+                }
+                pairs.forEach { pair -> pair.forEach { cards[it].performClick() } }
+                var plays = 0
+                ShadowMediaPlayer.setCreateListener { _, _ -> plays++ }
+                try {
+                    repeat(2) { pairs.first().forEach { cards[it].performClick() } }
+                    assertEquals(4, plays)
+                    assertFalse(findViewById<View>(R.id.image_volume).isShown)
+                    cards.forEachIndexed { index, card -> assertSame(adapter.getItem(index).drawable, card.drawable) }
+                } finally {
+                    ShadowMediaPlayer.setCreateListener(null)
+                }
+            }
+        }
+    }
+
+    @Test
     fun memoryGameCanMatchMismatchMuteAndRestart() {
         launchMainActivity().use { controller ->
             with(controller.get()) {
@@ -179,6 +244,12 @@ class ExerciseAlphabetChildrenTest : MainActivityTest() {
                     pair.forEach { assertSame(adapter.getItem(it).drawable, cards[it].drawable) }
                 }
                 assertFalse(volume.isShown)
+                ShadowMediaPlayer.setCreateListener { _, _ -> fail("Muted replay started a player") }
+                try {
+                    cards[first].performClick()
+                } finally {
+                    ShadowMediaPlayer.setCreateListener(null)
+                }
                 findViewById<View>(R.id.button_memory_game_new_game).performClick()
                 awaitUi("new memory game") { grid.adapter !== adapter && grid.adapter?.count == 16 }
                 assertTrue(volume.isShown)

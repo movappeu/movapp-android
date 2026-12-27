@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.View
 import android.view.MotionEvent
 import android.os.SystemClock
+import android.widget.ImageView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -46,6 +47,47 @@ class FairyTaleJourneyTest : MainActivityTest() {
     }
 
     @Test
+    fun returningFromDictionarySelectsKidsAndRestoresStory() {
+        launchMainActivity().use { controller ->
+            val activity = controller.get()
+            val story = activity.openStory()
+            activity.checkStoryRestoredAfterVisit(story, R.id.nav_dictionary, R.id.recycler_view_dictionary_sections)
+        }
+    }
+
+    @Test
+    fun returningFromSettingsSelectsKidsAndRestoresPlayingStory() {
+        launchMainActivity().use { controller ->
+            val activity = controller.get()
+            val story = activity.openStory()
+            val service = Robolectric.buildService(MediaPlayerForegroundService::class.java, story).create()
+            try {
+                service.startCommand(0, 1)
+                advance()
+                activity.findViewById<View>(R.id.fairy_tale_play_button).performClick()
+                advance(1200)
+                assertTrue(activity.findViewById<SeekBar>(R.id.fairy_tale_player_seekbar).progress > 0)
+                activity.checkStoryRestoredAfterVisit(story, R.id.nav_about, R.id.settings_native_language)
+            } finally {
+                service.destroy()
+            }
+        }
+    }
+
+    private fun MainActivity.checkStoryRestoredAfterVisit(story: Intent, tab: Int, content: Int) {
+        val tabs = binding.bottomNavigation
+        tabs.selectedItemId = tab
+        awaitUi("destination visible") { findViewById<View>(content)?.isShown == true }
+        assertEquals(tab, tabs.selectedItemId)
+        tabs.selectedItemId = R.id.nav_children
+        awaitUi("restored story") {
+            findViewById<TextView>(R.id.fairy_tale_player_name_from)?.text?.toString() ==
+                story.getStringExtra("toName")
+        }
+        assertEquals(R.id.nav_children, tabs.selectedItemId)
+    }
+
+    @Test
     fun timelineHandlesIntroGapsEndingAndLanguageOffsets() {
         val first = Column("first", 1f, 3f)
         val second = Column("second", 4f, 7f)
@@ -70,6 +112,8 @@ class FairyTaleJourneyTest : MainActivityTest() {
         launchMainActivity().use { controller ->
             val activity = controller.get()
             val first = activity.openStory()
+            assertNotNull(activity.findViewById<ImageView>(R.id.fairy_tale_image).drawable)
+            assertNull("Only one playback request", shadowOf(activity.application).nextStartedService)
             activity.onBackPressedDispatcher.onBackPressed()
             val list = R.id.recycler_view_children_fairy_tales
             activity.firstRow(list)
